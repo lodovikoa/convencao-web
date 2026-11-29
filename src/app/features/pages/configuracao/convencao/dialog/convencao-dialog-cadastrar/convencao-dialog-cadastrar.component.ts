@@ -4,9 +4,11 @@ import { FormField, maxLength, required, form, validate, disabled} from '@angula
 import { Cidade } from '@shared/interfaces/configuracao/cidade';
 import { ConvencaoRequest } from '@shared/interfaces/configuracao/convencao';
 import { Estado } from '@shared/interfaces/configuracao/estado';
+import { CNPJ_ALFANUMERICO_REGEX, normalizarCnpjSemMascara, formatarCnpjVisual } from '@shared/interfaces/utilitarios/cnpj-alfanumerico.util';
 import { CidadeService } from '@shared/services/configuracao/cidade.service';
 import { ConvencaoService } from '@shared/services/configuracao/convencao.service';
 import { EstadoService } from '@shared/services/configuracao/estado.service';
+import { NgxMaskDirective, provideNgxMask } from 'ngx-mask';
 import { catchError, of, switchMap, tap } from 'rxjs';
 
 interface ConvencaoCadastroModel {
@@ -28,9 +30,8 @@ interface ConvencaoCadastroModel {
 
 @Component({
   selector: 'app-convencao-dialog-cadastrar',
-  // imports: [ FormField, NgxMaskDirective ],
-  imports: [ FormField ],
-  // providers: [provideNgxMask()], // Necessário para usar as máscaras do ngx-mask
+ imports: [ FormField, NgxMaskDirective ],
+ providers: [provideNgxMask()], // Necessário para usar as máscaras do ngx-mask
   templateUrl: './convencao-dialog-cadastrar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './convencao-dialog-cadastrar.component.scss',
@@ -40,6 +41,8 @@ export class ConvencaoDialogCadastrarComponent {
   private readonly convencaoService = inject(ConvencaoService);
   private readonly estadoService = inject(EstadoService);
   private readonly cidadeService = inject(CidadeService);
+
+  protected readonly formatarCnpjVisual = formatarCnpjVisual;
 
   public readonly fechar = output<{ salvo: boolean; nomeConvencao?: string }>();
 
@@ -117,8 +120,36 @@ protected readonly cidades = toSignal(
     });
 
     maxLength(schema.dsPais, 50, { message: 'Pais deve ter no máximo 50 caracteres.' });
-    maxLength(schema.dsCep, 8, { message: 'CEP deve ter no máximo 8 caracteres.' });
-    maxLength(schema.dsCnpj, 14, { message: 'CNPJ deve ter no máximo 14 caracteres.' });
+
+    maxLength(schema.dsCep, 9, { message: 'CEP deve ter no máximo 8 caracteres.' });
+    validate(schema.dsCep, ({ value }) => {
+      const cepLimpo = (value() ?? '').replace(/\D/g, '');
+      if (!cepLimpo) {
+        return null; // Remova este bloco se CEP for obrigatório
+      }
+      if (!/^[0-9]{8}$/.test(cepLimpo)) {
+        return {
+          kind: 'cepInvalido',
+          message: 'CEP deve conter 8 dígitos numéricos.',
+        };
+      }
+      return null;
+    });
+
+    validate(schema.dsCnpj, ({ value }) => {
+      const cnpjLimpo = (value() ?? '').trim().toUpperCase();
+      if(!cnpjLimpo) {
+        return null; // Se CNPJ for obrigatório esse bloco deve ser removido.
+      }
+      if(!CNPJ_ALFANUMERICO_REGEX.test(cnpjLimpo)) {
+        return {
+          kind: 'cnpjAlfanumericoInvalido',
+          message: 'CNPJ deve ter 14 caracteres (12 letras/números e 2 dígitos numéricos.)'
+        };
+      }
+      return null;
+    })
+
     maxLength(schema.dsEmail, 100, { message: 'Email deve ter no máximo 100 caracteres.' });
     maxLength(schema.dsTelefone1, 15, { message: 'Telefone deve ter no máximo 15 caracteres.' });
     maxLength(schema.dsTelefone2, 15, { message: 'Telefone deve ter no máximo 15 caracteres.' });
@@ -139,8 +170,8 @@ protected readonly cidades = toSignal(
       dsBairro: dados.dsBairro.trim(),
       cidadeId: cidadeIdNumero > 0? cidadeIdNumero: null,
       dsPais: dados.dsPais.trim(),
-      dsCep: dados.dsCep,
-      dsCnpj: dados.dsCnpj,
+      dsCep: dados.dsCep.replace(/\D/g, '').trim(),
+      dsCnpj: normalizarCnpjSemMascara(dados.dsCnpj),
       dsEmail: dados.dsEmail.trim(),
       dsTelefone1: dados.dsTelefone1.trim(),
       dsTelefone2: dados.dsTelefone2.trim(),
@@ -184,5 +215,18 @@ protected readonly cidades = toSignal(
       dsWatsapp: ''
     });
     this.convencaoForm().reset();
+  }
+
+  protected onCnpjInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const limpo = normalizarCnpjSemMascara(input.value);
+    const visual = formatarCnpjVisual(limpo);
+
+    this.formModel.update((atual) => ({
+      ...atual,
+      dsCnpj: limpo,
+    }));
+
+    input.value = visual;
   }
 }

@@ -4,9 +4,12 @@ import { disabled, form, FormField, maxLength, required, validate } from '@angul
 import { Cidade } from '@shared/interfaces/configuracao/cidade';
 import { Convencao } from '@shared/interfaces/configuracao/convencao';
 import { Estado } from '@shared/interfaces/configuracao/estado';
+import { CNPJ_ALFANUMERICO_REGEX, formatarCnpjVisual, normalizarCnpjSemMascara } from '@shared/interfaces/utilitarios/cnpj-alfanumerico.util';
+import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 import { CidadeService } from '@shared/services/configuracao/cidade.service';
 import { ConvencaoService } from '@shared/services/configuracao/convencao.service';
 import { EstadoService } from '@shared/services/configuracao/estado.service';
+import { NgxMaskDirective, provideNgxMask } from 'ngx-mask';
 import { catchError, of, switchMap, tap } from 'rxjs';
 
 interface ConvencaoModel {
@@ -28,22 +31,28 @@ interface ConvencaoModel {
 
 @Component({
   selector: 'app-convencao-dialog-detalhar',
-  imports: [FormField],
-  // providers: [provideNgxMask()], // Necessário para usar as máscaras do ngx-mask
+  imports: [FormField, NgxMaskDirective],
+  providers: [provideNgxMask()], // Necessário para usar as máscaras do ngx-mask
   templateUrl: './convencao-dialog-detalhar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './convencao-dialog-detalhar.component.scss',
 })
 export class ConvencaoDialogDetalharComponent {
+  private readonly botaoPermissao = inject(BotaoPermissaoService);
   private readonly convencaoService = inject(ConvencaoService);
   private readonly estadoService = inject(EstadoService);
   private readonly cidadeService = inject(CidadeService);
+
 
   private isPopulatingFromBackend = false;
 
   @ViewChild('confirmDialogElement') private readonly confirmDialogRef!: ElementRef<HTMLDialogElement>;
 
   public readonly convencaoId = input<number | null>(null);
+
+  protected readonly formatarCnpjVisual = formatarCnpjVisual;
+  protected temPermissaoEditar = this.botaoPermissao.permissaoSignal('convencao', 'editar');
+  protected temPermissaoExcluir = this.botaoPermissao.permissaoSignal('convencao', 'excluir');
 
   protected readonly atualizado = output<string>();
   protected readonly excluido = output<string>();
@@ -124,11 +133,36 @@ export class ConvencaoDialogDetalharComponent {
     maxLength(schema.dsPais, 50, { message: 'Pais deve ter no máximo 50 caracteres.' });
     disabled(schema.dsPais, { when: () => !this.isEditing() });
 
-    maxLength(schema.dsCep, 8, { message: 'CEP deve ter no máximo 8 caracteres.' });
+    maxLength(schema.dsCep, 9, { message: 'CEP deve ter no máximo 8 caracteres.' });
     disabled(schema.dsCep, { when: () => !this.isEditing() });
+    validate(schema.dsCep, ({ value }) => {
+      const cepLimpo = (value() ?? '').replace(/\D/g, '');
+      if (!cepLimpo) {
+        return null; // Remova este bloco se CEP for obrigatório
+      }
+      if (!/^[0-9]{8}$/.test(cepLimpo)) {
+        return {
+          kind: 'cepInvalido',
+          message: 'CEP deve conter 8 dígitos numéricos.',
+        };
+      }
+      return null;
+    });
 
-    maxLength(schema.dsCnpj, 14, { message: 'CNPJ deve ter no máximo 14 caracteres.' });
-    disabled(schema.dsCnpj, { when: () => !this.isEditing() });
+    // disabled(schema.dsCnpj, { when: () => !this.isEditing() });
+    validate(schema.dsCnpj, ({ value }) => {
+      const cnpjLimpo = normalizarCnpjSemMascara(value() ?? '');
+      if (!cnpjLimpo) {
+        return null; // Remova este bloco se CNPJ for obrigatório
+      }
+      if (!CNPJ_ALFANUMERICO_REGEX.test(cnpjLimpo)) {
+        return {
+          kind: 'cnpjAlfanumericoInvalido',
+          message: 'CNPJ deve ter 14 caracteres (12 letras/números e 2 dígitos numéricos.)',
+        };
+      }
+      return null;
+    });
 
     maxLength(schema.dsEmail, 100, { message: 'Email deve ter no máximo 100 caracteres.' });
     disabled(schema.dsEmail, { when: () => !this.isEditing() });
@@ -309,7 +343,7 @@ export class ConvencaoDialogDetalharComponent {
       cidadeId: Number(model.cidadeId),
       dsPais: model.dsPais.trim(),
       dsCep: model.dsCep.trim(),
-      dsCnpj: model.dsCnpj.trim(),
+      dsCnpj: normalizarCnpjSemMascara(model.dsCnpj),
       dsEmail: model.dsEmail.trim(),
       dsTelefone1: model.dsTelefone1.trim(),
       dsTelefone2: model.dsTelefone2.trim(),
@@ -411,4 +445,21 @@ export class ConvencaoDialogDetalharComponent {
       this.cidadeValida()
     );
   });
+
+  protected onCnpjInput(event: Event): void {
+    if (!this.isEditing()) {
+      return;
+    }
+
+    const input = event.target as HTMLInputElement;
+    const limpo = normalizarCnpjSemMascara(input.value);
+    const visual = formatarCnpjVisual(limpo);
+
+    this.formModel.update((atual) => ({
+      ...atual,
+      dsCnpj: limpo,
+    }));
+
+    input.value = visual;
+  }
 }

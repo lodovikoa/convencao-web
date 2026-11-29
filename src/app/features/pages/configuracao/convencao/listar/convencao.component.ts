@@ -4,8 +4,8 @@ import { ConvencaoService } from '@shared/services/configuracao/convencao.servic
 import { ConvencaoDialogDetalharComponent } from '../dialog/convencao-dialog-detalhar/convencao-dialog-detalhar.component';
 import { ConvencaoDialogCadastrarComponent } from '../dialog/convencao-dialog-cadastrar/convencao-dialog-cadastrar.component';
 import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success-modal.component';
-import { LoginFacadeService } from '@shared/services/auth/login-facade.service';
 import { ConvencaoResumo } from '@shared/interfaces/configuracao/convencao-resumo';
+import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 
 export interface ConvencaoDetalharResultado {
   acao: 'atualizado' | 'excluido';
@@ -21,8 +21,8 @@ export interface ConvencaoDetalharResultado {
   styleUrl: './convencao.component.scss',
 })
 export class ConvencaoComponent {
+  private readonly botaoPermissao = inject(BotaoPermissaoService);
   private readonly convencaoService = inject(ConvencaoService);
-  private readonly loginFacade = inject(LoginFacadeService);
 
   @ViewChild('cadastrarDialog') protected readonly cadastrarDialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('detalharDialog') protected readonly detalharDialog!: ElementRef<HTMLDialogElement>;
@@ -31,9 +31,7 @@ export class ConvencaoComponent {
   protected readonly mensagemSucessoModal = signal<string>('');
   protected readonly convencaoSelecionada = signal<ConvencaoResumo | null>(null);
 
-  protected readonly temPermissaoCadastrar = computed(() =>
-    this.loginFacade.hasPermission('T_CFT_MASTER')
-  );
+  protected readonly temPermissaoCadastrar =  this.botaoPermissao.permissaoSignal('convencao', 'cadastrar');
 
   protected readonly convencaoResource = rxResource({
     stream:() => this.convencaoService.listarConvencao(),

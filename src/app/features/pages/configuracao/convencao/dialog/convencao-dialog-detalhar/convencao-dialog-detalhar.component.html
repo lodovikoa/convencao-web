@@ -66,9 +66,13 @@
           <input
             type="text"
             id="detDsCnpj"
-            class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
-            [formField]="convencaoForm.dsCnpj"
-            placeholder="00.000.000/0000-00"
+            class="input input-bordered input-sm sm:input-md w-full uppercase font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
+            [value]="formatarCnpjVisual(formModel().dsCnpj)"
+            [readonly]="!isEditing()"
+            (input)="onCnpjInput($event)"
+            (blur)="convencaoForm.dsCnpj().markAsTouched()"
+            maxlength="18"
+            placeholder="XX.XXX.XX/XXXX-00"
           />
           @if (isEditing() && convencaoForm.dsCnpj().touched() && convencaoForm.dsCnpj().invalid()) {
             @for (error of convencaoForm.dsCnpj().errors(); track error) {
@@ -150,6 +154,9 @@
             id="detDsCep"
             class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
             [formField]="convencaoForm.dsCep"
+            mask="00000-000"
+            inputmode="numeric"
+            [dropSpecialCharacters]="true"
             placeholder="00000-000"
           />
           @if (isEditing() && convencaoForm.dsCep().touched() && convencaoForm.dsCep().invalid()) {
@@ -277,6 +284,9 @@
             id="detDsTelefone1"
             class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
             [formField]="convencaoForm.dsTelefone1"
+            mask="(00) 0000-0000||(00) 00000-0000"
+            inputmode="numeric"
+            [dropSpecialCharacters]="true"
             placeholder="Tel. Principal"
           />
           @if (isEditing() && convencaoForm.dsTelefone1().touched() && convencaoForm.dsTelefone1().invalid()) {
@@ -295,6 +305,9 @@
             id="detDsTelefone2"
             class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
             [formField]="convencaoForm.dsTelefone2"
+            mask="(00) 0000-0000||(00) 00000-0000"
+            inputmode="numeric"
+            [dropSpecialCharacters]="true"
             placeholder="Tel. Secundário"
           />
           @if (isEditing() && convencaoForm.dsTelefone2().touched() && convencaoForm.dsTelefone2().invalid()) {
@@ -316,6 +329,9 @@
             id="detDsTelefone3"
             class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
             [formField]="convencaoForm.dsTelefone3"
+            mask="(00) 0000-0000||(00) 00000-0000"
+            inputmode="numeric"
+            [dropSpecialCharacters]="true"
             placeholder="Outro telefone"
           />
           @if (isEditing() && convencaoForm.dsTelefone3().touched() && convencaoForm.dsTelefone3().invalid()) {
@@ -334,6 +350,9 @@
             id="detDsWhatsapp"
             class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
             [formField]="convencaoForm.dsWatsapp"
+            mask="(00) 0000-0000||(00) 00000-0000"
+            inputmode="numeric"
+            [dropSpecialCharacters]="true"
             placeholder="WhatsApp"
           />
           @if (isEditing() && convencaoForm.dsWatsapp().touched() && convencaoForm.dsWatsapp().invalid()) {
@@ -350,20 +369,10 @@
   <div class="modal-action mt-5 pt-4 border-t border-base-300 flex justify-between items-center gap-2">
     @if (isEditing()) {
       <div class="flex items-center gap-2 ml-auto">
-        <button
-          type="button"
-          class="btn btn-ghost text-base-content/90"
-          [disabled]="isLoading()"
-          (click)="cancelarEdicao()"
-        >
+        <button type="button" class="btn btn-ghost text-base-content/90" [disabled]="isLoading()"(click)="cancelarEdicao()" >
           Cancelar
         </button>
-        <button
-          type="button"
-          class="btn btn-primary"
-          [disabled]="!podeSalvar()"
-          (click)="salvarAlteracoes()"
-        >
+        <button type="button"class="btn btn-primary" [disabled]="!podeSalvar()" (click)="salvarAlteracoes()" >
           @if (isLoading()) {
             <span class="loading loading-spinner loading-xs"></span>
             Salvando...
@@ -373,32 +382,21 @@
         </button>
       </div>
     } @else {
-      <button
-        type="button"
-        class="btn btn-error btn-outline"
-        [disabled]="isLoading()"
-        (click)="abrirModalConfirmarExclusao()"
-      >
-        Excluir
-      </button>
+      @if (temPermissaoExcluir()) {
+        <button type="button" class="btn btn-error btn-outline" [disabled]="isLoading()" (click)="abrirModalConfirmarExclusao()" >
+          Excluir
+        </button>
+      }
 
       <div class="flex items-center gap-2">
-        <button
-          type="button"
-          class="btn btn-ghost text-base-content/90"
-          [disabled]="isLoading()"
-          (click)="fechar()"
-        >
+        <button type="button" class="btn btn-ghost text-base-content/90"  [disabled]="isLoading()" (click)="fechar()" >
           Fechar
         </button>
-        <button
-          type="button"
-          class="btn btn-primary"
-          [disabled]="isLoading()"
-          (click)="ativarEdicao()"
-        >
-          Editar
-        </button>
+        @if (temPermissaoEditar()) {
+          <button type="button" class="btn btn-primary" [disabled]="isLoading()" (click)="ativarEdicao()" >
+            Editar
+          </button>
+        }
       </div>
     }
   </div>

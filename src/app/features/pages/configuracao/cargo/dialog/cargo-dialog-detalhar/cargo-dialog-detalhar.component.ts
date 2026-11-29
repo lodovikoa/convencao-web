@@ -6,6 +6,7 @@ import { Convencao } from '@shared/interfaces/configuracao/convencao';
 import { CargoService } from '@shared/services/configuracao/cargo.service';
 import { ConvencaoService } from '@shared/services/configuracao/convencao.service';
 import { CargoDetalharResultado } from '../../cargo-listar/cargo-listar.component';
+import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 
 interface CargoEdicaoModel {
   id: number;
@@ -22,12 +23,15 @@ interface CargoEdicaoModel {
   styleUrl: './cargo-dialog-detalhar.component.scss',
 })
 export class CargoDialogDetalharComponent {
+  private botaoPermissao = inject(BotaoPermissaoService);
   private readonly cargoService = inject(CargoService);
   private readonly convencaoService = inject(ConvencaoService);
 
   public readonly cargo = input.required<Cargo>();
   public readonly fecharModal = output<CargoDetalharResultado | undefined>();
 
+  protected readonly temPermissaoEditar = this.botaoPermissao.permissaoSignal('cargo', 'editar');
+  protected readonly temPermissaoExcluir = this.botaoPermissao.permissaoSignal('cargo', 'excluir');
   protected readonly modoEdicao = signal<boolean>(false);
   protected readonly confirmandoExclusao = signal<boolean>(false);
   protected readonly isLoading = signal<boolean>(false);

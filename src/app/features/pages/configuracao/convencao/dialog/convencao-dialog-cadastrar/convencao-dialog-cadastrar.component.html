@@ -1,9 +1,18 @@
-<div class="mx-auto p-5 sm:p-6 bg-base-100 rounded-box w-full max-w-2xl">
+<div class="mx-auto p-5 sm:p-6 bg-base-100 text-base-content rounded-box border border-base-300 shadow-xl w-full max-w-2xl">
 
   <!-- Cabeçalho -->
-  <div class="flex justify-between items-center pb-3 mb-4 border-b border-base-200">
-    <h3 class="text-lg font-bold">Cadastrar Convenção</h3>
-    <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="onCancel()">✕</button>
+  <div class="flex justify-between items-center pb-3 mb-4 border-b border-base-300">
+    <div>
+      <h3 class="text-lg sm:text-xl font-bold text-base-content">Cadastrar Convenção</h3>
+      <p class="text-xs text-base-content/75 mt-0.5">Preencha os dados cadastrais da convenção.</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-sm btn-circle btn-ghost text-base-content/80 hover:text-base-content"
+      (click)="onCancel()"
+    >
+      ✕
+    </button>
   </div>
 
   <div class="flex flex-col gap-3 w-full">
@@ -12,12 +21,14 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
       <div class="form-control w-full">
         <label for="cadDsReduzido" class="label py-1">
-          <span class="label-text font-semibold">Nome reduzido <span class="text-error ml-0.5" aria-hidden="true">*</span></span>
+          <span class="label-text font-semibold text-base-content">
+            Nome reduzido <span class="text-error ml-0.5" aria-hidden="true">*</span>
+          </span>
         </label>
         <input
           type="text"
           id="cadDsReduzido"
-          class="input input-bordered input-sm sm:input-md w-full"
+          class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
           [formField]="convencaoForm.dsReduzido"
           placeholder="Ex. CONFRATERES"
         />
@@ -30,14 +41,17 @@
 
       <div class="form-control w-full">
         <label for="cadDsCnpj" class="label py-1">
-          <span class="label-text font-semibold">CNPJ</span>
+          <span class="label-text font-semibold text-base-content">CNPJ</span>
         </label>
         <input
           type="text"
           id="cadDsCnpj"
-          class="input input-bordered input-sm sm:input-md w-full"
-          [formField]="convencaoForm.dsCnpj"
-          placeholder="00.000.000/0000-00"
+          class="input input-bordered input-sm sm:input-md w-full uppercase font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
+          [value]="formatarCnpjVisual(formModel().dsCnpj)"
+          (input)="onCnpjInput($event)"
+          (blur)="convencaoForm.dsCnpj().markAsTouched()"
+          maxlength="18"
+          placeholder="XX.XXX.XXX/XXXX-00"
         />
         @if (convencaoForm.dsCnpj().touched() && convencaoForm.dsCnpj().invalid()) {
           @for (error of convencaoForm.dsCnpj().errors(); track error) {
@@ -50,12 +64,14 @@
     <!-- Nome da Convenção -->
     <div class="form-control w-full">
       <label for="cadDsConvencao" class="label py-1">
-        <span class="label-text font-semibold">Convenção<span class="text-error ml-0.5" aria-hidden="true">*</span></span>
+        <span class="label-text font-semibold text-base-content">
+          Convenção <span class="text-error ml-0.5" aria-hidden="true">*</span>
+        </span>
       </label>
       <input
         type="text"
         id="cadDsConvencao"
-        class="input input-bordered input-sm sm:input-md w-full"
+        class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
         [formField]="convencaoForm.dsConvencao"
         placeholder="Ex. CONFRATERES - Convenção Fraternal ...."
       />
@@ -69,12 +85,12 @@
     <!-- Endereço -->
     <div class="form-control w-full">
       <label for="cadDsEndereco" class="label py-1">
-        <span class="label-text font-semibold">Endereço</span>
+        <span class="label-text font-semibold text-base-content">Endereço</span>
       </label>
       <input
         type="text"
         id="cadDsEndereco"
-        class="input input-bordered input-sm sm:input-md w-full"
+        class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
         [formField]="convencaoForm.dsEndereco"
         placeholder="Rua/Av/Etc.."
       />
@@ -89,12 +105,12 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
       <div class="form-control w-full sm:col-span-2">
         <label for="cadDsBairro" class="label py-1">
-          <span class="label-text font-semibold">Bairro</span>
+          <span class="label-text font-semibold text-base-content">Bairro</span>
         </label>
         <input
           type="text"
           id="cadDsBairro"
-          class="input input-bordered input-sm sm:input-md w-full"
+          class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
           [formField]="convencaoForm.dsBairro"
           placeholder="Ex. Campo Grande"
         />
@@ -107,13 +123,16 @@
 
       <div class="form-control w-full">
         <label for="cadDsCep" class="label py-1">
-          <span class="label-text font-semibold">CEP</span>
+          <span class="label-text font-semibold text-base-content">CEP</span>
         </label>
         <input
           type="text"
           id="cadDsCep"
-          class="input input-bordered input-sm sm:input-md w-full"
+          inputmode="numeric"
+          class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
           [formField]="convencaoForm.dsCep"
+          mask="00000-000"
+          [dropSpecialCharacters]="true"
           placeholder="00000-000"
         />
         @if (convencaoForm.dsCep().touched() && convencaoForm.dsCep().invalid()) {
@@ -128,16 +147,18 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
       <div class="form-control w-full">
         <label for="cad-estadoUf" class="label py-1">
-          <span class="label-text font-semibold">Estado (UF)<span class="text-error ml-0.5" aria-hidden="true">*</span></span>
+          <span class="label-text font-semibold text-base-content">
+            Estado (UF) <span class="text-error ml-0.5" aria-hidden="true">*</span>
+          </span>
         </label>
         <select
           id="cad-estadoUf"
-          class="select select-bordered select-sm sm:select-md w-full bg-base-100 text-base-content font-medium"
+          class="select select-bordered select-sm sm:select-md w-full bg-base-200 border-base-300 text-base-content font-medium focus:border-primary"
           [formField]="convencaoForm.estadoUf"
         >
-          <option value="" disabled selected>Selecione o estado...</option>
+          <option value="" disabled selected class="bg-base-200 text-base-content/60">Selecione o estado...</option>
           @for (est of estados(); track est.id) {
-            <option [value]="est.dsUf">{{ est.dsUf }} - {{ est.dsNome }}</option>
+            <option [value]="est.dsUf" class="bg-base-200 text-base-content">{{ est.dsUf }} - {{ est.dsNome }}</option>
           }
         </select>
 
@@ -150,14 +171,16 @@
 
       <div class="form-control w-full">
         <label for="cad-cidadeUF" class="label py-1">
-          <span class="label-text font-semibold">Cidades<span class="text-error ml-0.5" aria-hidden="true">*</span></span>
+          <span class="label-text font-semibold text-base-content">
+            Cidades <span class="text-error ml-0.5" aria-hidden="true">*</span>
+          </span>
         </label>
         <select
           id="cad-cidadeUF"
-          class="select select-bordered select-sm sm:select-md w-full bg-base-100 text-base-content font-medium"
+          class="select select-bordered select-sm sm:select-md w-full bg-base-200 border-base-300 text-base-content font-medium focus:border-primary disabled:bg-base-200/60 disabled:text-base-content/50 disabled:border-base-300"
           [formField]="convencaoForm.cidadeId"
         >
-          <option value="" disabled selected>
+          <option value="" disabled selected class="bg-base-200 text-base-content/60">
             @if (!formModel().estadoUf) {
               Selecione um estado...
             } @else if (isLoadingCidades()) {
@@ -167,7 +190,7 @@
             }
           </option>
           @for (cid of cidades(); track cid.id) {
-            <option [value]="cid.id">{{ cid.dsNomeIbge }} - {{ cid.estado?.dsUf }}</option>
+            <option [value]="cid.id" class="bg-base-200 text-base-content">{{ cid.dsNomeIbge }} - {{ cid.estado?.dsUf }}</option>
           }
         </select>
 
@@ -183,12 +206,12 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
       <div class="form-control w-full">
         <label for="cadDsPais" class="label py-1">
-          <span class="label-text font-semibold">País</span>
+          <span class="label-text font-semibold text-base-content">País</span>
         </label>
         <input
           type="text"
           id="cadDsPais"
-          class="input input-bordered input-sm sm:input-md w-full"
+          class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
           [formField]="convencaoForm.dsPais"
           placeholder="Ex. Brasil"
         />
@@ -201,12 +224,12 @@
 
       <div class="form-control w-full">
         <label for="cadDsEmail" class="label py-1">
-          <span class="label-text font-semibold">Email</span>
+          <span class="label-text font-semibold text-base-content">Email</span>
         </label>
         <input
           type="email"
           id="cadDsEmail"
-          class="input input-bordered input-sm sm:input-md w-full"
+          class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
           [formField]="convencaoForm.dsEmail"
           placeholder="Ex. email@gmail.com.br"
         />
@@ -222,13 +245,16 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
       <div class="form-control w-full">
         <label for="cadDsTelefone1" class="label py-1">
-          <span class="label-text font-semibold">Telefone 1</span>
+          <span class="label-text font-semibold text-base-content">Telefone 1</span>
         </label>
         <input
           type="text"
           id="cadDsTelefone1"
-          class="input input-bordered input-sm sm:input-md w-full"
+          class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
           [formField]="convencaoForm.dsTelefone1"
+          mask="(00) 0000-0000||(00) 00000-0000"
+          inputmode="numeric"
+          [dropSpecialCharacters]="true"
           placeholder="Tel. Principal"
         />
         @if (convencaoForm.dsTelefone1().touched() && convencaoForm.dsTelefone1().invalid()) {
@@ -240,13 +266,16 @@
 
       <div class="form-control w-full">
         <label for="cadDsTelefone2" class="label py-1">
-          <span class="label-text font-semibold">Telefone 2</span>
+          <span class="label-text font-semibold text-base-content">Telefone 2</span>
         </label>
         <input
           type="text"
           id="cadDsTelefone2"
-          class="input input-bordered input-sm sm:input-md w-full"
+          class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
           [formField]="convencaoForm.dsTelefone2"
+          mask="(00) 0000-0000||(00) 00000-0000"
+          inputmode="numeric"
+          [dropSpecialCharacters]="true"
           placeholder="Tel. Secundário"
         />
         @if (convencaoForm.dsTelefone2().touched() && convencaoForm.dsTelefone2().invalid()) {
@@ -261,13 +290,16 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
       <div class="form-control w-full">
         <label for="cadDsTelefone3" class="label py-1">
-          <span class="label-text font-semibold">Telefone 3</span>
+          <span class="label-text font-semibold text-base-content">Telefone 3</span>
         </label>
         <input
           type="text"
           id="cadDsTelefone3"
-          class="input input-bordered input-sm sm:input-md w-full"
+          class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
           [formField]="convencaoForm.dsTelefone3"
+          mask="(00) 0000-0000||(00) 00000-0000"
+          inputmode="numeric"
+          [dropSpecialCharacters]="true"
           placeholder="Outro telefone"
         />
         @if (convencaoForm.dsTelefone3().touched() && convencaoForm.dsTelefone3().invalid()) {
@@ -279,13 +311,16 @@
 
       <div class="form-control w-full">
         <label for="cadDsWhatsapp" class="label py-1">
-          <span class="label-text font-semibold">WhatsApp</span>
+          <span class="label-text font-semibold text-base-content">WhatsApp</span>
         </label>
         <input
           type="text"
           id="cadDsWhatsapp"
-          class="input input-bordered input-sm sm:input-md w-full"
+          class="input input-bordered input-sm sm:input-md w-full font-medium text-base-content bg-base-200 border-base-300 placeholder:text-base-content/50 focus:border-primary"
           [formField]="convencaoForm.dsWatsapp"
+          mask="(00) 0000-0000||(00) 00000-0000"
+          inputmode="numeric"
+          [dropSpecialCharacters]="true"
           placeholder="WhatsApp"
         />
         @if (convencaoForm.dsWatsapp().touched() && convencaoForm.dsWatsapp().invalid()) {
@@ -298,8 +333,13 @@
 
   </div>
 
-  <div class="modal-action mt-5">
-    <button type="button" class="btn btn-ghost" [disabled]="isLoading()" (click)="onCancel()">
+  <div class="modal-action pt-4 mt-5 border-t border-base-300">
+    <button
+      type="button"
+      class="btn btn-ghost text-base-content hover:bg-base-200"
+      [disabled]="isLoading()"
+      (click)="onCancel()"
+    >
       Cancelar
     </button>
     <button

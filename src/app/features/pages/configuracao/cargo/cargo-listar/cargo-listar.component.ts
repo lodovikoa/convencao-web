@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signa
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Cargo } from '@shared/interfaces/configuracao/cargo';
 import { CargoService } from '@shared/services/configuracao/cargo.service';
-import { LoginFacadeService } from '@shared/services/auth/login-facade.service';
 import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success-modal.component';
 import { CargoDialogCadastrarComponent } from '../dialog/cargo-dialog-cadastrar/cargo-dialog-cadastrar.component';
 import { CargoDialogDetalharComponent } from '../dialog/cargo-dialog-detalhar/cargo-dialog-detalhar.component';
+import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 
 
 type SortField = 'dsCargo' | 'dsTitulo' | 'convencao';
@@ -28,8 +28,10 @@ export interface CargoDetalharResultado {
   styleUrl: './cargo-listar.component.scss',
 })
 export class CargoListarComponent {
+  private readonly botaoPermissao = inject(BotaoPermissaoService);
   private readonly cargoService = inject(CargoService);
-  private readonly loginFacade = inject(LoginFacadeService);
+
+  protected readonly temPermissaoCadastrar = this.botaoPermissao.permissaoSignal('cargo', 'cadastrar');
 
   @ViewChild('cadastrarDialog') protected readonly cadastrarDialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('detalharDialog') protected readonly detalharDialog!: ElementRef<HTMLDialogElement>;
@@ -39,10 +41,6 @@ export class CargoListarComponent {
   protected readonly cargoSelecionado = signal<Cargo | null>(null);
   protected readonly sortField = signal<SortField>('dsCargo');
   protected readonly sortDirection = signal<SortDirection>('asc');
-
-  protected readonly temPermissaoCadastrar = computed(() =>
-    this.loginFacade.hasPermission('T_CFT_MASTER')
-  );
 
   protected readonly cargosResource = rxResource({
     stream: () => this.cargoService.listar(),
