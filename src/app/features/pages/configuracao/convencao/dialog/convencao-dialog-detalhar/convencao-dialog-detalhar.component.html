@@ -382,7 +382,7 @@
         </button>
       </div>
     } @else {
-      @if (temPermissaoExcluir()) {
+      @if (temPermissaoConvencaoExcluir()) {
         <button type="button" class="btn btn-error btn-outline" [disabled]="isLoading()" (click)="abrirModalConfirmarExclusao()" >
           Excluir
         </button>
@@ -392,7 +392,7 @@
         <button type="button" class="btn btn-ghost text-base-content/90"  [disabled]="isLoading()" (click)="fechar()" >
           Fechar
         </button>
-        @if (temPermissaoEditar()) {
+        @if (temPermissaoConvencaoEditar()) {
           <button type="button" class="btn btn-primary" [disabled]="isLoading()" (click)="ativarEdicao()" >
             Editar
           </button>

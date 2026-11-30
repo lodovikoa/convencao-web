@@ -55,7 +55,7 @@
 
   <div class="flex justify-between items-center mt-6">
     <div>
-      @if (!isEditing() && temPermissaoCadastrarExcluir()) {
+      @if (!isEditing() && temPermissaoEstadoExcluir()) {
         <button type="button" class="btn btn-error btn-outline btn-sm" (click)="abrirModalConfirmarExclusao()" [disabled]="isLoading()">
           Excluir
         </button>
@@ -64,7 +64,7 @@
 
     <div class="flex gap-2">
       @if (!isEditing()) {
-        @if(temPermissaoCadastrarExcluir()) {
+        @if(temPermissaoEstadoAlterar()) {
           <button type="button" class="btn btn-primary" (click)="ativarEdicao()">Editar Dados</button>
         }
         <button type="button" class="btn btn-ghost" (click)="fechar()">Fechar</button>

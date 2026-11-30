@@ -5,8 +5,8 @@ import { Estado } from '@shared/interfaces/configuracao/estado';
 import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada'; // Sua interface existente
 import { EstadoDialogCadastrarComponent } from '../dialog/estado-dialog-cadastrar/estado-dialog-cadastrar.component';
 import { EstadoDialogDetalharComponent } from '../dialog/estado-dialog-detalhar/estado-dialog-detalhar.component';
-import { LoginFacadeService } from '@shared/services/auth/login-facade.service';
 import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success-modal.component';
+import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 
 interface PaginationParams {
   page: number;
@@ -26,8 +26,8 @@ interface PaginationParams {
   styleUrl: './estado.component.scss',
 })
 export class EstadoComponent {
+  private readonly botaoPermissao = inject(BotaoPermissaoService);
   private readonly estadoService = inject(EstadoService);
-  private readonly loginFacade = inject(LoginFacadeService); // Injetando o serviço real do seu projeto
 
   @ViewChild('cadastrarDialog') protected readonly cadastrarDialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('detalharDialog') protected readonly detalharDialog!: ElementRef<HTMLDialogElement>;
@@ -37,7 +37,7 @@ export class EstadoComponent {
   protected readonly estadoSelecionado = signal<Estado | null>(null);
 
   // Verificação de permissão centralizada no TS usando o serviço que você já tem
-  protected readonly temPermissaoCadastrar = computed(() => this.loginFacade.hasPermission('T_CFT_MASTER'));
+  protected readonly temPermissaoEstadoCadastrar = this.botaoPermissao.permissaoSignal('estado', 'cadastrar');
 
 // 1. Signal que armazena os parâmetros atuais de paginação/ordenação
   private readonly queryParams = signal<PaginationParams>({ page: 0, size: 10, sort: 'dsNome,asc' });

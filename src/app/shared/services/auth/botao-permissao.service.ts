@@ -8,32 +8,37 @@ export type CadastroRecurso =
   | 'departamento'
   | 'cargo';
 
-export type AcaoBotao = 'cadastrar' | 'editar' | 'excluir';
+export type AcaoBotao = 'listar' | 'cadastrar' | 'editar' | 'excluir';
 
 type RegraPermissao = Record<CadastroRecurso, Record<AcaoBotao, readonly string[]>>;
 
 const REGRAS_BOTOES: RegraPermissao = {
   convencao: {
+    listar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     cadastrar: ['T_CFT_MASTER'],
     editar: ['T_CFT_MASTER'],
     excluir: ['T_CFT_MASTER'],
   },
   estado: {
+    listar: [],
     cadastrar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     editar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     excluir: ['T_CFT_MASTER'],
   },
   cidade: {
+    listar: [],
     cadastrar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     editar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     excluir: ['T_CFT_MASTER'],
   },
   departamento: {
+    listar: [],
     cadastrar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     editar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     excluir: ['T_CFT_MASTER'],
   },
   cargo: {
+    listar: [],
     cadastrar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     editar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     excluir: ['T_CFT_MASTER'],

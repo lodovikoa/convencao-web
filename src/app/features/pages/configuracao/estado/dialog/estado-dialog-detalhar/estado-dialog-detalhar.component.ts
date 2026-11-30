@@ -2,7 +2,7 @@ import { Component, inject, signal, ChangeDetectionStrategy, ViewChild, ElementR
 import { Estado } from '@shared/interfaces/configuracao/estado';
 import { EstadoService } from '@shared/services/configuracao/estado.service';
 import { form, required, minLength, maxLength, FormField, disabled } from '@angular/forms/signals';
-import { LoginFacadeService } from '@shared/services/auth/login-facade.service';
+import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 
 @Component({
   selector: 'app-estado-dialog-detalhar',
@@ -12,8 +12,8 @@ import { LoginFacadeService } from '@shared/services/auth/login-facade.service';
   styleUrl: './estado-dialog-detalhar.component.scss',
 })
 export class EstadoDialogDetalharComponent {
+  private readonly botaoPermissao = inject(BotaoPermissaoService);
   private readonly estadoService: EstadoService = inject(EstadoService);
-  private readonly loginFacade = inject(LoginFacadeService)
 
   public readonly estado = input.required<Estado>();
   public readonly fecharModal = output<{ acao: 'atualizado' | 'excluido'; nomeEstado: string } | undefined>();
@@ -23,7 +23,8 @@ export class EstadoDialogDetalharComponent {
   protected readonly isLoading = signal<boolean>(false);
   protected readonly isEditing = signal<boolean>(false);
 
-  protected readonly temPermissaoCadastrarExcluir = computed(() => this.loginFacade.hasPermission('T_CFT_MASTER'));
+  protected readonly temPermissaoEstadoExcluir = this.botaoPermissao.permissaoSignal('estado', 'excluir');
+  protected readonly temPermissaoEstadoAlterar = this.botaoPermissao.permissaoSignal('estado', 'editar')
 
   protected readonly formModel = signal<Estado>({
     id: 0,

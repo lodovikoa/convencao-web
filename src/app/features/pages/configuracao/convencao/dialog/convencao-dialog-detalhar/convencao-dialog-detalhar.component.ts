@@ -51,8 +51,8 @@ export class ConvencaoDialogDetalharComponent {
   public readonly convencaoId = input<number | null>(null);
 
   protected readonly formatarCnpjVisual = formatarCnpjVisual;
-  protected temPermissaoEditar = this.botaoPermissao.permissaoSignal('convencao', 'editar');
-  protected temPermissaoExcluir = this.botaoPermissao.permissaoSignal('convencao', 'excluir');
+  protected temPermissaoConvencaoEditar = this.botaoPermissao.permissaoSignal('convencao', 'editar');
+  protected temPermissaoConvencaoExcluir = this.botaoPermissao.permissaoSignal('convencao', 'excluir');
 
   protected readonly atualizado = output<string>();
   protected readonly excluido = output<string>();

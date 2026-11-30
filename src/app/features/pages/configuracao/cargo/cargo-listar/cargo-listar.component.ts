@@ -31,7 +31,7 @@ export class CargoListarComponent {
   private readonly botaoPermissao = inject(BotaoPermissaoService);
   private readonly cargoService = inject(CargoService);
 
-  protected readonly temPermissaoCadastrar = this.botaoPermissao.permissaoSignal('cargo', 'cadastrar');
+  protected readonly temPermissaoCargoCadastrar = this.botaoPermissao.permissaoSignal('cargo', 'cadastrar');
 
   @ViewChild('cadastrarDialog') protected readonly cadastrarDialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('detalharDialog') protected readonly detalharDialog!: ElementRef<HTMLDialogElement>;

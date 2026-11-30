@@ -31,7 +31,7 @@ export class ConvencaoComponent {
   protected readonly mensagemSucessoModal = signal<string>('');
   protected readonly convencaoSelecionada = signal<ConvencaoResumo | null>(null);
 
-  protected readonly temPermissaoCadastrar =  this.botaoPermissao.permissaoSignal('convencao', 'cadastrar');
+  protected readonly temPermissaoConvencaoCadastrar =  this.botaoPermissao.permissaoSignal('convencao', 'cadastrar');
 
   protected readonly convencaoResource = rxResource({
     stream:() => this.convencaoService.listarConvencao(),
