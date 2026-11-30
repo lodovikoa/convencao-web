@@ -33,7 +33,7 @@ const REGRAS_BOTOES: RegraPermissao = {
   },
   departamento: {
     listar: [],
-    cadastrar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
+    cadastrar: ['T_CFT_MASTER'],
     editar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     excluir: ['T_CFT_MASTER'],
   },
