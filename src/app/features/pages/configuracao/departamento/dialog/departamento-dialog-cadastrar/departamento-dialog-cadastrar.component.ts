@@ -1,70 +1,88 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialogRef, MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSelectModule } from '@angular/material/select';
+import { form, FormField, maxLength, required } from '@angular/forms/signals';
 import { Convencao } from '@shared/interfaces/configuracao/convencao';
 import { Departamento } from '@shared/interfaces/configuracao/departamento';
 import { ConvencaoService } from '@shared/services/configuracao/convencao.service';
 import { DepartamentoService } from '@shared/services/configuracao/departamento.service';
 
+interface DepartamentoCadastroModel {
+  dsReduzido: string;
+  dsDepartamento: string;
+  convencaoId: string;
+}
+
 @Component({
   selector: 'app-departamento-dialog-cadastrar',
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatButtonModule,
-    MatProgressSpinnerModule
-  ],
+  imports: [FormField],
   templateUrl: './departamento-dialog-cadastrar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './departamento-dialog-cadastrar.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DepartamentoDialogCadastrarComponent {
-
-  private readonly fb = inject(FormBuilder);
-  private readonly dialogRef = inject(MatDialogRef<DepartamentoDialogCadastrarComponent>);
-  private readonly convencaoService = inject(ConvencaoService);
   private readonly departamentoService = inject(DepartamentoService);
+  private readonly convencaoService = inject(ConvencaoService);
 
-  isLoading = signal(false);
+  public readonly fechar = output<{ salvo: boolean; nomeDepartamento?: string }>();
 
-  convencaos = toSignal(this.convencaoService.listarConvencao(), { initialValue: [] as Convencao[] });
+  protected readonly isLoading = signal<boolean>(false);
+  protected readonly convencaos = toSignal(
+    this.convencaoService.listarConvencao(),
+    { initialValue: [] as Convencao[] }
+  );
 
-  form: FormGroup = this.fb.group({
-    dsReduzido: ['', [Validators.required, Validators.maxLength(20)]],
-    dsDepartamento: ['', [Validators.required, Validators.maxLength(100)]],
-    convencaoId: ['', [Validators.required]]
+  protected readonly formModel = signal<DepartamentoCadastroModel>({
+    dsReduzido: '',
+    dsDepartamento: '',
+    convencaoId: '',
   });
 
-  onSave() {
-    if (!this.form.valid) {
-      return;
-    }
+  protected readonly departamentoForm = form(this.formModel, (schema) => {
+    required(schema.dsReduzido, { message: 'O nome reduzido é obrigatório.' });
+    maxLength(schema.dsReduzido, 20, {
+      message: 'O nome reduzido deve ter no máximo 20 caracteres.',
+    });
+
+    required(schema.dsDepartamento, { message: 'O nome do departamento é obrigatório.' });
+    maxLength(schema.dsDepartamento, 100, { message: 'O nome do departamento deve ter no máximo 100 caracteres.', });
+
+    required(schema.convencaoId, { message: 'A convenção é obrigatória.' });
+  });
+
+  protected onSave(): void {
+    if (!this.departamentoForm().valid() || this.isLoading()) return;
 
     this.isLoading.set(true);
-    this.departamentoService.cadastrarDepartamento(this.form.value as Departamento).subscribe({
+    const dados = this.formModel();
+    const payload = {
+      dsReduzido: dados.dsReduzido.trim(),
+      dsDepartamento: dados.dsDepartamento.trim(),
+      convencaoId: dados.convencaoId ? Number(dados.convencaoId) : null,
+    } as Partial<Departamento>;
+
+    this.departamentoService.cadastrarDepartamento(payload).subscribe({
       next: () => {
         this.isLoading.set(false);
-        this.dialogRef.close(true);
+        const nomeSalvo = payload.dsReduzido;
+        this.resetForm();
+        this.fechar.emit({ salvo: true, nomeDepartamento: nomeSalvo });
       },
       error: () => {
         this.isLoading.set(false);
-      }
+      },
     });
   }
 
-  onCancel() {
-    this.dialogRef.close(null);
+  protected onCancel(): void {
+    this.resetForm();
+    this.fechar.emit({ salvo: false });
   }
 
+  private resetForm(): void {
+    this.formModel.set({
+      dsReduzido: '',
+      dsDepartamento: '',
+      convencaoId: '',
+    });
+    this.departamentoForm().reset();
+  }
 }

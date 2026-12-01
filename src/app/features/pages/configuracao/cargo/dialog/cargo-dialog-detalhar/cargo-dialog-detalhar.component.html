@@ -14,9 +14,11 @@
           [formField]="cargoForm.dsCargo"
         />
         @if (cargoForm.dsCargo().touched() && cargoForm.dsCargo().invalid()) {
-          <span class="text-error text-xs mt-1">
-            {{ cargoForm.dsCargo().errors()[0]?.message }}
-          </span>
+          @for (error of cargoForm.dsCargo().errors(); track error) {
+            <span class="text-error text-xs mt-1">
+              {{ error.message }}
+            </span>
+          }
         }
       </div>
 
@@ -31,9 +33,11 @@
           [formField]="cargoForm.dsTitulo"
         />
         @if (cargoForm.dsTitulo().touched() && cargoForm.dsTitulo().invalid()) {
-          <span class="text-error text-xs mt-1">
-            {{ cargoForm.dsTitulo().errors()[0]?.message }}
-          </span>
+          @for (error of cargoForm.dsTitulo().errors(); track error) {
+            <span class="text-error text-xs mt-1">
+              {{ error.message }}
+            </span>
+          }
         }
       </div>
 
@@ -41,39 +45,27 @@
         <label for="editConvencaoId" class="label">
           <span class="label-text font-semibold">Convenção</span>
         </label>
-        <select
-          id="editConvencaoId"
-          class="select select-bordered w-full"
-          [formField]="cargoForm.convencaoId"
-        >
+        <select id="editConvencaoId" class="select select-bordered w-full" [formField]="cargoForm.convencaoId" >
           <option value="">Selecione uma convenção</option>
           @for (convencao of convencaos(); track convencao.id) {
             <option [value]="convencao.id">{{ convencao.dsReduzido }}</option>
           }
         </select>
         @if (cargoForm.convencaoId().touched() && cargoForm.convencaoId().invalid()) {
-          <span class="text-error text-xs mt-1">
-            {{ cargoForm.convencaoId().errors()[0]?.message }}
-          </span>
+          @for (error of cargoForm.convencaoId().errors(); track error) {
+            <span class="text-error text-xs mt-1">
+              {{ error.message }}
+            </span>
+          }
         }
       </div>
     </div>
 
     <div class="modal-action mt-6">
-      <button
-        type="button"
-        class="btn btn-ghost"
-        [disabled]="isLoading()"
-        (click)="cancelarEdicao()"
-      >
+      <button  type="button" class="btn btn-ghost" [disabled]="isLoading()" (click)="cancelarEdicao()" >
         Cancelar
       </button>
-      <button
-        type="button"
-        class="btn btn-primary"
-        [disabled]="cargoForm().invalid() || isLoading()"
-        (click)="onSave()"
-      >
+      <button type="button" class="btn btn-primary"  [disabled]="cargoForm().invalid() || isLoading()" (click)="onSave()" >
         @if (isLoading()) {
           <span class="loading loading-spinner loading-xs"></span>
           Salvando...
@@ -91,20 +83,10 @@
     </p>
 
     <div class="modal-action mt-6">
-      <button
-        type="button"
-        class="btn btn-ghost"
-        [disabled]="isLoading()"
-        (click)="cancelarExclusao()"
-      >
+      <button type="button" class="btn btn-ghost"  [disabled]="isLoading()" (click)="cancelarExclusao()" >
         Voltar
       </button>
-      <button
-        type="button"
-        class="btn btn-error"
-        [disabled]="isLoading()"
-        (click)="confirmarExclusao()"
-      >
+      <button type="button"  class="btn btn-error"  [disabled]="isLoading()" (click)="confirmarExclusao()"  >
         @if (isLoading()) {
           <span class="loading loading-spinner loading-xs"></span>
           Excluindo...

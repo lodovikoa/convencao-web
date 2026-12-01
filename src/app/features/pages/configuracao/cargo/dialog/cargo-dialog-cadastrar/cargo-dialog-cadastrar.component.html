@@ -15,9 +15,11 @@
         placeholder="Ex: Pastor Presidente"
       />
       @if (cargoForm.dsCargo().touched() && cargoForm.dsCargo().invalid()) {
-        <span class="text-error text-xs mt-1">
-          {{ cargoForm.dsCargo().errors()[0]?.message }}
-        </span>
+        @for (error of cargoForm.dsCargo().errors(); track error) {
+          <span class="text-error text-xs mt-1">
+            {{ error.message }}
+          </span>
+        }
       }
     </div>
 
@@ -34,9 +36,11 @@
         placeholder="Ex: Pr."
       />
       @if (cargoForm.dsTitulo().touched() && cargoForm.dsTitulo().invalid()) {
-        <span class="text-error text-xs mt-1">
-          {{ cargoForm.dsTitulo().errors()[0]?.message }}
-        </span>
+        @for (error of cargoForm.dsTitulo().errors(); track error) {
+          <span class="text-error text-xs mt-1">
+            {{ error.message }}
+          </span>
+        }
       }
     </div>
 
@@ -56,28 +60,20 @@
         }
       </select>
       @if (cargoForm.convencaoId().touched() && cargoForm.convencaoId().invalid()) {
-        <span class="text-error text-xs mt-1">
-          {{ cargoForm.convencaoId().errors()[0]?.message }}
-        </span>
+        @for (error of cargoForm.convencaoId().errors(); track error) {
+          <span class="text-error text-xs mt-1">
+            {{ error.message }}
+          </span>
+        }
       }
     </div>
   </div>
 
   <div class="modal-action mt-6">
-    <button
-      type="button"
-      class="btn btn-ghost"
-      [disabled]="isLoading()"
-      (click)="onCancel()"
-    >
+    <button type="button" class="btn btn-ghost" [disabled]="isLoading()"  (click)="onCancel()" >
       Cancelar
     </button>
-    <button
-      type="button"
-      class="btn btn-primary"
-      [disabled]="cargoForm().invalid() || isLoading()"
-      (click)="onSave()"
-    >
+    <button type="button" class="btn btn-primary" [disabled]="cargoForm().invalid() || isLoading()" (click)="onSave()" >
       @if (isLoading()) {
         <span class="loading loading-spinner loading-xs"></span>
         Gravando...

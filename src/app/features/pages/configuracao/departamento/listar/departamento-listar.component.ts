@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal,viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal,ViewChild,viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Departamento } from '@shared/interfaces/configuracao/departamento';
 import { DepartamentoService } from '@shared/services/configuracao/departamento.service';
 import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success-modal.component';
+import { DepartamentoDialogCadastrarComponent } from '../dialog/departamento-dialog-cadastrar/departamento-dialog-cadastrar.component';
+import { DepartamentoDialogDetalharComponent } from '../dialog/departamento-dialog-detalhar/departamento-dialog-detalhar.component';
 
 type SortField = 'dsReduzido' | 'dsDepartamento' | 'convencao';
 type SortDirection = 'asc' | 'desc';
@@ -15,7 +17,7 @@ export interface DepartamentoDetalharResultado {
 
 @Component({
   selector: 'app-departamento-listar',
-  imports: [ SuccessModalComponent, ],
+  imports: [ SuccessModalComponent, DepartamentoDialogCadastrarComponent, DepartamentoDialogDetalharComponent],
   templateUrl: './departamento-listar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './departamento-listar.component.scss',
@@ -26,9 +28,9 @@ export class DepartamentoListarComponent {
 
   protected readonly temPermissaoDepartamentoCadastrar = this.botaoPermissao.permissaoSignal('departamento', 'cadastrar');
 
-  private readonly cadastrarDialog = viewChild<ElementRef<HTMLDialogElement>>('cadastrarDialog');
-  private readonly detalharDialog = viewChild<ElementRef<HTMLDialogElement>>('detalharDialog');
-  private readonly successModal = viewChild<SuccessModalComponent>('successModal');
+  protected readonly cadastrarDialog = viewChild<ElementRef<HTMLDialogElement>>('cadastrarDialog');
+  protected readonly detalharDialog = viewChild<ElementRef<HTMLDialogElement>>('detalharDialog');
+  protected readonly successModal = viewChild<SuccessModalComponent>('successModal');
 
   protected readonly mensagemSucessoModal = signal<string>('');
   protected readonly departamentoSelecionado = signal<Departamento | null>(null);

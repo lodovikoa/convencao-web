@@ -1,46 +1,97 @@
-<h2 mat-dialog-title>Cadastrar Departamento</h2>
+<div class="p-6 bg-base-100 text-base-content rounded-box w-full max-w-md border border-base-content/15 shadow-xl">
+  <h3 class="text-lg font-bold mb-4 text-base-content">Cadastrar Departamento</h3>
 
-<mat-dialog-content>
-  <form [formGroup]="form" style="padding-top: 10px;">
-
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Nome Reduzido</mat-label>
-      <input matInput formControlName="dsReduzido">
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Nome do Departamento</mat-label>
-      <input matInput formControlName="dsDepartamento">
-    </mat-form-field>
-
-    <div class="form-row">
-      <mat-form-field appearance="outline" class="flex-1">
-        <mat-label>Convenção</mat-label>
-        <mat-select formControlName="convencaoId">
-          <mat-option [value]="null">Selecione uma convenção</mat-option>
-          @for (convencao of convencaos(); track convencao.id) {
-            <mat-option [value]="convencao.id">
-              {{ convencao.dsReduzido }}
-            </mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
+  <div class="flex flex-col gap-4">
+    <!-- Nome Reduzido -->
+    <div class="form-control w-full">
+      <label for="cadDsReduzido" class="label pb-1">
+        <span class="label-text font-semibold text-base-content/90">Nome Reduzido</span>
+      </label>
+      <input
+        id="cadDsReduzido"
+        type="text"
+        class="input input-bordered w-full bg-base-200/60 text-base-content border-base-content/25 placeholder:text-base-content/45 focus:border-primary focus:bg-base-100"
+        [formField]="departamentoForm.dsReduzido"
+        placeholder="Ex: Jovens"
+      />
+      @if (departamentoForm.dsReduzido().touched() && departamentoForm.dsReduzido().invalid()) {
+        @for (error of departamentoForm.dsReduzido().errors(); track error) {
+          <span class="text-error text-xs mt-1 font-medium">
+            {{ error.message }}
+          </span>
+        }
+      }
     </div>
 
-  </form>
-</mat-dialog-content>
+    <!-- Nome do Departamento -->
+    <div class="form-control w-full">
+      <label for="cadDsDepartamento" class="label pb-1">
+        <span class="label-text font-semibold text-base-content/90">Nome do Departamento</span>
+      </label>
+      <input
+        id="cadDsDepartamento"
+        type="text"
+        class="input input-bordered w-full bg-base-200/60 text-base-content border-base-content/25 placeholder:text-base-content/45 focus:border-primary focus:bg-base-100"
+        [formField]="departamentoForm.dsDepartamento"
+        placeholder="Ex: Departamento de Jovens"
+      />
+      @if (departamentoForm.dsDepartamento().touched() && departamentoForm.dsDepartamento().invalid()) {
+        @for (error of departamentoForm.dsDepartamento().errors(); track error) {
+          <span class="text-error text-xs mt-1 font-medium">
+            {{ error.message }}
+          </span>
+        }
+      }
+    </div>
 
-<mat-dialog-actions align="end">
-  <button mat-button (click)="onCancel()">Cancelar</button>
-  <button mat-raised-button
-      color="primary"
-      [disabled]="form.invalid || isLoading()"
-      (click)="onSave()">
-    @if(isLoading()) {
-      <mat-progress-spinner diameter="20" mode="indeterminate" />
-    } @else {
-      Gravar
-    }
-  </button>
-</mat-dialog-actions>
+    <!-- Convenção -->
+    <div class="form-control w-full">
+      <label for="cadConvencaoId" class="label pb-1">
+        <span class="label-text font-semibold text-base-content/90">Convenção</span>
+      </label>
+      <select
+        id="cadConvencaoId"
+        class="select select-bordered w-full bg-base-200/60 text-base-content border-base-content/25 focus:border-primary focus:bg-base-100"
+        [formField]="departamentoForm.convencaoId"
+      >
+        <option value="" class="bg-base-100 text-base-content/60">Selecione uma convenção</option>
+        @for (convencao of convencaos(); track convencao.id) {
+          <option [value]="convencao.id" class="bg-base-100 text-base-content">
+            {{ convencao.dsReduzido }}
+          </option>
+        }
+      </select>
+      @if (departamentoForm.convencaoId().touched() && departamentoForm.convencaoId().invalid()) {
+        @for (error of departamentoForm.convencaoId().errors(); track error) {
+          <span class="text-error text-xs mt-1 font-medium">
+            {{ error.message }}
+          </span>
+        }
+      }
+    </div>
+  </div>
+
+  <div class="modal-action mt-6 gap-2">
+    <button
+      type="button"
+      class="btn btn-ghost text-base-content/80 hover:text-base-content"
+      [disabled]="isLoading()"
+      (click)="onCancel()"
+    >
+      Cancelar
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="departamentoForm().invalid() || isLoading()"
+      (click)="onSave()"
+    >
+      @if (isLoading()) {
+        <span class="loading loading-spinner loading-xs"></span>
+        Gravando...
+      } @else {
+        Gravar
+      }
+    </button>
+  </div>
+</div>

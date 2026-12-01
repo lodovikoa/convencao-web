@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { form, FormField, maxLength, required } from '@angular/forms/signals';
-import { Cargo, CargoRequest } from '@shared/interfaces/configuracao/cargo';
+import { Cargo, CargoDetalharResultado, CargoRequest } from '@shared/interfaces/configuracao/cargo';
 import { Convencao } from '@shared/interfaces/configuracao/convencao';
 import { CargoService } from '@shared/services/configuracao/cargo.service';
 import { ConvencaoService } from '@shared/services/configuracao/convencao.service';
-import { CargoDetalharResultado } from '../../cargo-listar/cargo-listar.component';
 import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 
 interface CargoEdicaoModel {

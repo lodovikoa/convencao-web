@@ -1,20 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Cargo } from '@shared/interfaces/configuracao/cargo';
+import { Cargo, CargoDetalharResultado } from '@shared/interfaces/configuracao/cargo';
 import { CargoService } from '@shared/services/configuracao/cargo.service';
 import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success-modal.component';
 import { CargoDialogCadastrarComponent } from '../dialog/cargo-dialog-cadastrar/cargo-dialog-cadastrar.component';
 import { CargoDialogDetalharComponent } from '../dialog/cargo-dialog-detalhar/cargo-dialog-detalhar.component';
 import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 
-
 type SortField = 'dsCargo' | 'dsTitulo' | 'convencao';
 type SortDirection = 'asc' | 'desc';
-
-export interface CargoDetalharResultado {
-  acao: 'atualizado' | 'excluido';
-  nomeCargo: string;
-}
 
 @Component({
   selector: 'app-cargo-listar',
