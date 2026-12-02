@@ -1,61 +1,57 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { EscolaridadeService } from '../../../../../../shared/services/configuracao/escolaridade.service';
+import { Component, inject, signal, ChangeDetectionStrategy, output } from '@angular/core';
 import { Escolaridade } from '@shared/interfaces/configuracao/escolaridade';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { form, FormField, maxLength, required } from '@angular/forms/signals';
+import { EscolaridadeService } from '@shared/services/configuracao/escolaridade.service';
 
 @Component({
   selector: 'app-escolaridade-dialog-cadastrar',
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatButtonModule,
-    MatProgressSpinnerModule
-  ],
+  imports: [ FormField  ],
   templateUrl: './escolaridade-dialog-cadastrar.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './escolaridade-dialog-cadastrar.component.scss',
 })
 export class EscolaridadeDialogCadastrarComponent {
 
-  private readonly fb = inject(FormBuilder);
-  private readonly dialogRef = inject(MatDialogRef<EscolaridadeDialogCadastrarComponent>);
   private readonly escolaridadeService = inject(EscolaridadeService);
+  public readonly fecharModal = output<{ salvo: boolean; nomeEscolaridade?: string }>();
+  protected readonly isLoading = signal<boolean>(false);
 
-  isLoading = signal(false);
-
-  form: FormGroup = this.fb.group({
-    dsDescricao: ['', [Validators.required, Validators.maxLength(40)]],
+  protected readonly formModel = signal<Omit<Escolaridade, 'id'>>({
+    dsDescricao: ''
   });
 
-  onSave() {
-    if (!this.form.valid) {
-      return;
+  protected readonly escolaridadeForm = form(this.formModel, schema => {
+    required(schema.dsDescricao, { message: 'A descrição é obrigatória' });
+    maxLength(schema.dsDescricao, 40, { message: 'A descrição deve ter no máximo 40 caracteres' });
+  });
+
+  protected onSave(): void {
+    if (this.escolaridadeForm().valid()) {
+      this.isLoading.set(true);
+      const dadosFormulario = this.formModel();
+      const nomeEscolaridadeCadastrada = dadosFormulario.dsDescricao;
+
+      this.escolaridadeService.cadastrarEscolaridade(dadosFormulario as Escolaridade).subscribe({
+        next: () => {
+          this.isLoading.set(false);
+          this.resetForm();
+          this.fecharModal.emit({ salvo: true, nomeEscolaridade: nomeEscolaridadeCadastrada });
+        },
+        error: () => {
+          this.isLoading.set(false);
+        }
+      });
     }
-
-    this.escolaridadeService.cadastrarEscolaridade(this.form.value as Escolaridade).subscribe({
-      next: (res) => {
-        this.isLoading.set(false);
-        this.dialogRef.close(true);
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-      }
-    });
-
   }
 
-  onCancel () {
-    this.dialogRef.close(null);
+  private resetForm(): void {
+    this.formModel.set({  dsDescricao: '' });
+    this.escolaridadeForm().reset();
   }
+
+  protected onCancel(): void {
+    this.resetForm();
+    this.fecharModal.emit({ salvo: false });
+  }
+
 }

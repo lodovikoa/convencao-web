@@ -1,0 +1,98 @@
+<div class="flex flex-col gap-3 p-6">
+  <h2 class="text-2xl font-bold text-base-content m-0">Cadastro de Escolaridades</h2>
+
+  <div class="card bg-base-100 text-base-content shadow-xl border border-base-200 relative overflow-hidden">
+    <div class="flex flex-wrap justify-between items-center p-4 border-b border-base-200 gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        @if (temPermissaoCadastrar()) {
+          <button type="button" class="btn btn-primary gap-2" (click)="cadastrar()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Cadastrar Escolaridade
+          </button>
+        }
+      </div>
+
+      <span class="text-sm text-base-content/70 ml-auto">
+        Total de <strong class="text-base-content">{{ escolaridadesList().length }}</strong> escolaridades
+      </span>
+    </div>
+
+    @if (isLoading()) {
+      <div class="absolute inset-0 bg-base-100/50 backdrop-blur-xs flex items-center justify-center z-10">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
+    }
+
+    <div class="overflow-x-auto">
+      <table class="table table-zebra text-base-content">
+        <thead>
+          <tr class="text-base-content">
+            <th class="cursor-pointer hover:bg-base-200 select-none" (click)="ordenar('dsDescricao')">
+              <div class="flex items-center gap-1">
+                <span>Escolaridade</span>
+                @if (sortField() === 'dsDescricao') {
+                  <span class="text-xs opacity-70">
+                    {{ sortDirection() === 'asc' ? '▲' : '▼' }}
+                  </span>
+                }
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (element of escolaridadesList(); track element.id) {
+            <tr class="hover:bg-base-200/40 transition-colors">
+              <td class="text-base-content font-medium">
+                <button
+                  type="button"
+                  class="link link-hover link-primary font-medium text-left"
+                  (click)="detalhar(element)"
+                >
+                  {{ element.dsDescricao }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="text-center py-6 text-base-content/60">
+                Nenhuma escolaridade encontrada.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal daisyUI para Detalhar -->
+<dialog #detalharDialog class="modal modal-middle">
+  <div class="modal-box bg-base-100 text-base-content p-0 shadow-2xl border border-base-200">
+    @if (escolaridadeSelecionada(); as escolaridade) {
+      <app-escolaridade-dialog-detalhar
+        [escolaridade]="escolaridade"
+        (fecharModal)="fecharDetalharDialog($event)"
+      />
+    }
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="fecharDetalharDialog()">fechar</button>
+  </form>
+</dialog>
+
+<!-- Modal daisyUI para Cadastro -->
+<dialog #cadastrarDialog class="modal modal-middle">
+  <div class="modal-box bg-base-100 text-base-content p-0 shadow-2xl border border-base-200">
+    <app-escolaridade-dialog-cadastrar
+      (fecharModal)="fecharCadastrarDialog($any($event).salvo, $any($event).nomeEscolaridade)"
+    />
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="fecharCadastrarDialog(false)">fechar</button>
+  </form>
+</dialog>
+
+<!-- Modal Reutilizável de Sucesso -->
+<app-success-modal #successModal [mensagem]="mensagemSucessoModal()" (fechado)="fecharModalSucesso()" />

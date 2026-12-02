@@ -11,7 +11,6 @@ import { EstadoComponent } from "./configuracao/estado/listar/estado.component";
 import { ConfiguracaoComponent } from "./configuracao/configuracao.component";
 import { ConvencaoComponent } from "./configuracao/convencao/listar/convencao.component";
 import { DepartamentoListarComponent } from "./configuracao/departamento/listar/departamento-listar.component";
-import { EscolaridadeComponent } from "./configuracao/escolaridade/listar/escolaridade.component";
 import { CargoListarComponent } from "./configuracao/cargo/cargo-listar/cargo-listar.component";
 import { EstadocivilListarComponent } from "./configuracao/estadocivil/estadocivil-listar/estadocivil-listar.component";
 import { ProfissaoListarComponent } from "./configuracao/profissao/profissao-listar/profissao-listar.component";
@@ -19,6 +18,7 @@ import { PlanoContasListarComponent } from "./configuracao/plano-contas/plano-co
 import { TipoLancamentoListarComponent } from "./configuracao/tipo-lancamento/tipo-lancamento-listar/tipo-lancamento-listar.component";
 import { RegiaoListarComponent } from "./configuracao/regiao/regiao-listar/regiao-listar.component";
 import { CidadeComponent } from "./configuracao/cidade/listar/cidade.component";
+import { EscolaridadeListarComponent } from "./configuracao/escolaridade/listar/escolaridade-listar.component";
 
 export default [
   { path: '', component: HomeComponent },
@@ -29,7 +29,7 @@ export default [
       { path: 'estadoListar', component: EstadoComponent },
       { path: 'cidadeListar', component: CidadeComponent },
       { path: 'departamentoListar', component: DepartamentoListarComponent },
-      { path: 'escolaridadeListar', component: EscolaridadeComponent },
+      { path: 'escolaridadeListar', component: EscolaridadeListarComponent },
       { path: 'cargoListar', component: CargoListarComponent },
       { path: 'estadocivilListar', component: EstadocivilListarComponent },
       { path: 'profissaoListar', component: ProfissaoListarComponent },

@@ -1,26 +1,30 @@
-<h2 mat-dialog-title>Cadastrar Escolaridade</h2>
+<div class="p-6 bg-base-100 rounded-box w-full max-w-md">
+  <h3 class="text-lg font-bold mb-4">Cadastrar Escolaridade</h3>
+  <div class="flex flex-col gap-4">
+    <!-- Campo Escolaridade -->
+     <div class="form-control">
+        <label for="dsEscolaridade" class="label">
+          <span class="label-text font-semibold">Escolaridade</span>
+        </label>
+        <input id="dsEscolaridade"
+               type="text"
+               [formField]="escolaridadeForm.dsDescricao"
+               placeholder="Ex: Ensino Médio"
+               class="input input-bordered w-full" />
+        @if (escolaridadeForm.dsDescricao().touched() && escolaridadeForm.dsDescricao().errors().length > 0) {
+          @for (error of escolaridadeForm.dsDescricao().errors(); track error) {
+            <div class="text-error"> {{error.message}} </div>
+          }
+        }
+     </div>
+  </div>
 
-<mat-dialog-content>
-  <form [formGroup]="form" style="padding-top: 10px;">
-
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Escolaridade</mat-label>
-      <input matInput formControlName="dsDescricao">
-    </mat-form-field>
-
-  </form>
-</mat-dialog-content>
-
-<mat-dialog-actions align="end">
-  <button mat-button (click)="onCancel()">Cancelar</button>
-  <button mat-raised-button
-      color="primary"
-      [disabled]="form.invalid || isLoading()"
-      (click)="onSave()">
+  <div class="flex justify-end gap-2 mt-6">
+    <button class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
+    <button class="btn btn-primary" [disabled]="!escolaridadeForm().valid() || isLoading()" (click)="onSave()">
       @if(isLoading()) {
-        <mat-spinner diameter="20" style="display: inline-block;" />
-      } @else {
-        Gravar
+        <span class="loading loading-spinner loading-xs"></span>
       }
-  </button>
-</mat-dialog-actions>
+      Salvar
+    </button>
+</div>
