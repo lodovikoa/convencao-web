@@ -1,60 +1,61 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSelectModule } from '@angular/material/select';
-import { Estadocivil } from '@shared/interfaces/configuracao/estadocivil';
+import { Component, inject, signal, ChangeDetectionStrategy, output } from '@angular/core';
+import { form, FormField, maxLength, required } from '@angular/forms/signals';
+import { Estadocivil, EstadoCivilCadastroModel } from '@shared/interfaces/configuracao/estadocivil';
 import { EstadocivilService } from '@shared/services/configuracao/estadocivil.service';
 
 @Component({
   selector: 'app-estadocivil-cadastrar',
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatButtonModule,
-    MatProgressSpinnerModule
-  ],
+  imports: [ FormField ],
   templateUrl: './estadocivil-cadastrar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './estadocivil-cadastrar.component.scss',
 })
 export class EstadocivilCadastrarComponent {
 
-  private readonly fb = inject(FormBuilder);
-  private readonly dialogRef = inject(MatDialogRef<EstadocivilCadastrarComponent>);
-  private readonly estadocivilService = inject(EstadocivilService);
+  private readonly estadoCivilService = inject(EstadocivilService);
+  public readonly fechar = output<{ salvo: boolean; nomeEstadoCivil?: string }>();
+  protected readonly isLoading = signal<boolean>(false);
 
-  isLoading = signal(false);
-  form: FormGroup = this.fb.group({
-    dsEstadoCivil: ['', [Validators.required, Validators.maxLength(30)]],
+  protected readonly formModel = signal<EstadoCivilCadastroModel>({
+    dsEstadoCivil: '',
   });
 
-  onSave() {
-    if (!this.form.valid) {
-      return;
-    }
+  protected readonly estadocivilForm = form(this.formModel, (schema) => {
+    required(schema.dsEstadoCivil, { message: 'O nome do estado civil é obrigatório.' });
+    maxLength(schema.dsEstadoCivil, 30, { message: 'O nome do estado civil deve ter no máximo 30 caracteres.' });
+  });
 
-    this.estadocivilService.cadastrar(this.form.value as Estadocivil).subscribe({
-      next: (res) => {
+  protected onSave(): void {
+    if (!this.estadocivilForm().valid() || this.isLoading()) return;
+
+    this.isLoading.set(true);
+    const dados = this.formModel();
+    const payload = {
+      dsEstadoCivil: dados.dsEstadoCivil.trim(),
+    } as Partial<Estadocivil>;
+
+    this.estadoCivilService.cadastrar(payload).subscribe({
+      next: () => {
         this.isLoading.set(false);
-        this.dialogRef.close(true);
+        this.resetForm();
+        this.fechar.emit({ salvo: true, nomeEstadoCivil: payload.dsEstadoCivil });
       },
-      error: (err) => {
+      error: () => {
         this.isLoading.set(false);
       }
-     });
+    });
   }
 
-  onCancel () {
-    this.dialogRef.close(null);
+  private resetForm(): void {
+    this.formModel.set({
+      dsEstadoCivil: '',
+    });
+    this.estadocivilForm().reset();
+  }
+
+  protected onCancel(): void {
+    this.resetForm();
+    this.fechar.emit({ salvo: false });
   }
 
 }

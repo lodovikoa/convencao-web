@@ -1,131 +1,105 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { Component, inject, signal, ChangeDetectionStrategy, viewChild, ElementRef, computed } from '@angular/core';
 import { Estadocivil } from '@shared/interfaces/configuracao/estadocivil';
 import { EstadocivilService } from '@shared/services/configuracao/estadocivil.service';
-import { BehaviorSubject, finalize, switchMap, tap } from 'rxjs';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { HasPermissionDirectiveDirective } from '@shared/directives/has-permission-directive.directive';
-import { EstadocivilAlterarComponent } from '../dialog/estadocivil-alterar/estadocivil-alterar.component';
-import { ConfirmDialogComponent } from '@features/pages/dialogo/confirm-dialog/confirm-dialog.component';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success-modal.component';
+import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 import { EstadocivilCadastrarComponent } from '../dialog/estadocivil-cadastrar/estadocivil-cadastrar.component';
+import { EstadocivilDetalharComponent } from '../dialog/estadocivil-detalhar/estadocivil-detalhar.component';
+
+type sortField = 'dsEstadoCivil';
+type sortDirection = 'asc' | 'desc';
+
+export interface EstadoCivilDetalharResultado {
+  acao: 'atualizado' | 'excluido';
+  nomeEstadoCivil: string;
+}
 
 @Component({
   selector: 'app-estadocivil-listar',
-  imports: [
-    CommonModule,
-    MatTableModule,
-    MatIconModule,
-    MatButtonModule,
-    MatTooltipModule,
-    MatSnackBarModule,
-    MatProgressSpinnerModule,
-    HasPermissionDirectiveDirective
-  ],
+  imports: [ SuccessModalComponent, EstadocivilCadastrarComponent, EstadocivilDetalharComponent ],
   templateUrl: './estadocivil-listar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './estadocivil-listar.component.scss',
 })
 export class EstadocivilListarComponent {
+  private readonly botaoPermissao = inject(BotaoPermissaoService);
+  private readonly estadoCivilService = inject(EstadocivilService);
 
-  private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
-  private readonly estadocivilService = inject(EstadocivilService);
+  protected readonly temPermissaoEstadoCivelCadastrar = this.botaoPermissao.permissaoSignal('estadoCivil', 'cadastrar');
 
-  isLoading = signal(false);
-  datasource = new MatTableDataSource<Estadocivil>([]);
-  displayedColumns: string[] = ['dsEstadoCivil', 'acoes'];
+  protected readonly cadastrarDialog = viewChild<ElementRef<HTMLDialogElement>>('cadastrarDialog');
+  protected readonly detalharDialog = viewChild<ElementRef<HTMLDialogElement>>('detalharDialog');
+  protected readonly successModal = viewChild<SuccessModalComponent>('successModal');
 
-  private readonly refreshList$ = new BehaviorSubject<void>(undefined);
+  protected readonly mensagemSucessoModal = signal<string>('');
+  protected readonly estadoCivilSelecionado = signal<Estadocivil | null>(null);
+  protected readonly sortField = signal<sortField>('dsEstadoCivil');
+  protected readonly sortDirection = signal<sortDirection>('asc');
 
-  EstadocivilsResponse = toSignal(
-    this.refreshList$.pipe(
-      tap(() => this.isLoading.set(true)),
-      switchMap(() => this.estadocivilService.listar().pipe(
-        finalize(() => this.isLoading.set(false))
-      ))
-    )
-  );
+  protected readonly estadoCivilResouce = rxResource({
+    stream: () => this.estadoCivilService.listar(),
+  });
 
-  constructor() {
-    effect(() => {
-      const data = this.EstadocivilsResponse();
-      if (data) {
-        this.datasource.data = data;
-      }
+  protected readonly isLoading = computed(() => this.estadoCivilResouce.isLoading());
+
+  protected readonly estadoCivilList = computed<Estadocivil[]>(() => {
+    const lista = this.estadoCivilResouce.value() ?? [];
+    const field = this.sortField();
+    const dir = this.sortDirection() === 'asc' ? 1 : -1;
+
+    return [...lista].sort((a, b) => {
+      const valorA = field === 'dsEstadoCivil' ? (a.dsEstadoCivil ?? '') : '';
+      const valorB = field === 'dsEstadoCivil' ? (b.dsEstadoCivil ?? '') : '';
+      return valorA.localeCompare(valorB, 'pt-BR', { sensitivity: 'base' }) * dir;
     });
+  });
+
+  protected recarregarDados(): void {
+    this.estadoCivilResouce.reload();
   }
 
-  recarregarDados() {
-    this.refreshList$.next();
+  protected ordenar(coluna: sortField): void {
+    if (this.sortField() === coluna) {
+      this.sortDirection.update((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortField.set(coluna);
+      this.sortDirection.set('asc');
+    }
   }
 
-  cadastrar() {
-    const dialogRef = this.dialog.open(EstadocivilCadastrarComponent, {
-      width: '400px',
-      disableClose: true
-    });
-
-    dialogRef.afterClosed().subscribe(saved => {
-      if (saved) {
-        this.snackBar.open('Estado Civil cadastrado com sucesso!', 'Fechar', {
-          duration: 10000,
-          horizontalPosition: 'center',
-          verticalPosition: 'top',
-          panelClass: ['success-snackbar']
-        });
-        this.recarregarDados();
-      }
-    });
+  protected detalhar(estadoCivil: Estadocivil): void {
+    this.estadoCivilSelecionado.set({ ...estadoCivil });
+    this.detalharDialog()?.nativeElement.showModal();
   }
 
-  editar(estadocivil: Estadocivil) {
-     const dialogRef = this.dialog.open(EstadocivilAlterarComponent, {
-          width: '400px',
-          disableClose: true, // Impede fechar clicando fora ou com ESC, forçando o usuário a escolher Salvar ou Cancelar
-          data: { ...estadocivil } // Envia cópia para não alterar o datasource antes do tempo
-        });
+  protected fecharDetalharDialog(resultado?: EstadoCivilDetalharResultado): void {
+    this.detalharDialog()?.nativeElement.close();
+    this.estadoCivilSelecionado.set(null);
 
-      dialogRef.afterClosed().subscribe(saved => {
-      if (saved) {
-        this.snackBar.open('Estado Civil atualizado com sucesso!', 'Fechar', {
-          duration: 10000,
-          horizontalPosition: 'center',
-          verticalPosition: 'top',
-          panelClass: ['success-snackbar']
-        });
-        this.recarregarDados();
-      }
-    });
+    if (resultado) {
+      this.mensagemSucessoModal.set(`Estado Civil ${resultado.nomeEstadoCivil} ${resultado.acao} com sucesso!`);
+      this.recarregarDados();
+      this.successModal()?.abrir();
+    }
   }
 
-  excluir(estadocivil: Estadocivil) {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-          width: '350px',
-          data: { nome: estadocivil.dsEstadoCivil } // Ajuste para o campo correto da sua interface
-        });
+  protected cadastrarEstadoCivil(): void {
+    this.cadastrarDialog()?.nativeElement.showModal();
+  }
 
-        dialogRef.afterClosed().subscribe(result => {
-          if (result) {
-            this.estadocivilService.excluir(estadocivil.id).subscribe({
-              next: () => {
-                this.snackBar.open('Estado Civil excluído com sucesso!', 'Fechar', {
-                  duration: 10000,
-                  horizontalPosition: 'center',
-                  verticalPosition: 'top',
-                  panelClass: ['success-snackbar']
-                });
-                this.recarregarDados();
-              }
-            });
-          }
-        });
+  protected fecharCadastrarDialog(salvo: boolean, nomeEstadoCivil?: string): void {
+    this.cadastrarDialog()?.nativeElement.close();
+    if(salvo) {
+      this.mensagemSucessoModal.set(`Estado Civil ${nomeEstadoCivil} cadastrado com sucesso!`);
+      this.recarregarDados();
+      this.successModal()?.abrir();
+    }
+  }
+
+  protected fecharModalSucesso(): void {
+    this.successModal()?.fechar();
+    this.mensagemSucessoModal.set('');
   }
 
 }

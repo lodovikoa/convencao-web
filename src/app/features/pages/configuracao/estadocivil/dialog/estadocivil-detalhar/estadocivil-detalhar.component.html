@@ -1,0 +1,77 @@
+<div class="p-6 bg-base-100 rounded-box w-full max-w-md">
+    <button type="button"
+          class="btn btn-sm btn-circle btn-ghost absolute right-4 top-4 text-base-content/70 hover:text-base-content"
+          (click)="onFechar()">
+    ✕
+  </button>
+  @if (modoEdicao()) {
+    <h3 class="text-lg font-bold mb-4">Alterar Estado Civil</h3>
+
+    <div class="flex flex-col gap-4">
+      <div class="form-control w-full">
+        <label for="editDsEstadoCivil" class="label">
+          <span class="label-text font-semibold">Estado Civil</span>
+        </label>
+        <input  id="editDsEstadoCivil" type="text" class="input input-bordered w-full" [formField]="estadoCivilForm.dsEstadoCivil" />
+        @if (estadoCivilForm.dsEstadoCivil().touched() && estadoCivilForm.dsEstadoCivil().invalid()) {
+          @for (error of estadoCivilForm.dsEstadoCivil().errors(); track error) {
+            <span class="text-error text-xs mt-1"> {{ error.message }} </span>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="modal-action mt-6">
+      <button  type="button" class="btn btn-ghost" [disabled]="isLoading()" (click)="cancelarEdicao()"> Cancelar </button>
+       <button type="button" class="btn btn-primary"  [disabled]="estadoCivilForm().invalid() || isLoading()" (click)="onSave()" >
+          @if (isLoading()) {
+            <span class="loading loading-spinner loading-sm"></span>
+            Salvando...
+          } @else {
+            Salvar
+          }
+       </button>
+    </div>
+
+  } @else if(confirmandoExclusao()) {
+      <h3 class="text-lg font-bold text-error mb-2">Confirmar Exclusão</h3>
+      <p class="text-sm text-base-content/80">
+        Deseja realmente excluir o estado civil
+        <strong class="text-base-content">{{ estadoCivil()?.dsEstadoCivil }}? </strong>
+        Esta ação não poderá ser desfeita.
+      </p>
+
+      <div class="modal-action mt-6">
+        <button type="button" class="btn btn-ghost"  [disabled]="isLoading()" (click)="cancelarExclusao()" >Voltar</button>
+        <button type="button"  class="btn btn-error"  [disabled]="isLoading()" (click)="confirmarExclusao()"  >
+          @if(isLoading()) {
+            <span class="loading loading-spinner loading-sm"></span>
+            Excluindo...
+          } @else {
+            Confirmar Exclusão
+          }
+        </button>
+      </div>
+  } @else {
+    <h3 class="text-lg font-bold mb-4">Detalhes do Estado Civil</h3>
+    <div class="flex flex-col gap-3 rounded-box bg-base-200/50 p-4 border border-base-200">
+      <div>
+        <span class="text-xs font-semibold uppercase text-base-content/60">Estado Civil</span>
+        <p class="font-medium text-base-content">{{ estadoCivil()?.dsEstadoCivil }}</p>
+      </div>
+    </div>
+
+    <div class="modal-action justify-between mt-6">
+      @if (temPermissaoEstadoCivilExcluir()) {
+        <button type="button" class="btn btn-outline btn-error btn-sm" (click)="solicitarExclusao()" >Excluir</button>
+      }
+      <div class="flex gap-2">
+        @if (temPermissaoEstadoCivilEditar()) {
+          <button type="button" class="btn btn-outline btn-primary btn-sm" (click)="habilitarEdicao()" >Alterar</button>
+        }
+
+        <button type="button" class="btn btn-ghost btn-sm" (click)="onFechar()">Fechar</button>
+      </div>
+    </div>
+  }
+</div>

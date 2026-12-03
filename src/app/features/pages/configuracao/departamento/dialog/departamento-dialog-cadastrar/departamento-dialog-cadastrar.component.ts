@@ -25,10 +25,7 @@ export class DepartamentoDialogCadastrarComponent {
   public readonly fechar = output<{ salvo: boolean; nomeDepartamento?: string }>();
 
   protected readonly isLoading = signal<boolean>(false);
-  protected readonly convencaos = toSignal(
-    this.convencaoService.listarConvencao(),
-    { initialValue: [] as Convencao[] }
-  );
+  protected readonly convencaos = toSignal(this.convencaoService.listarConvencao(),{ initialValue: [] as Convencao[] });
 
   protected readonly formModel = signal<DepartamentoCadastroModel>({
     dsReduzido: '',
