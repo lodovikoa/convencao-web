@@ -1,10 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { inject, Service } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Profissao } from '@shared/interfaces/configuracao/profissao';
 import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada';
 import { Observable } from 'rxjs';
 
-@Service()
+@Injectable({ providedIn: 'root' })
 export class ProfissaoService {
 
   private readonly API_URL = '/api/profissoes';
@@ -20,6 +20,7 @@ export class ProfissaoService {
       if(dsCBO) { params = params.set('dsCBO', dsCBO) }
 
     const url = `${this.API_URL}/listarPage`;
+    console.log('url: ', url, '- param: ', params.toString());
     return this.http.get<RespostaPaginada<Profissao>>(url, { params });
   }
 

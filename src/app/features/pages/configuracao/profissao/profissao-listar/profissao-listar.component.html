@@ -1,4 +1,152 @@
-<div class="header-container">
+<div class="p-6 max-w-7xl mx-auto">
+  <div class="card bg-base-100 shadow-xl border border-base-200 text-base-content">
+    <div class="card-body">
+
+      <!-- Cabeçalho, Botão Novo abaixo do título e Seletor de Tamanho -->
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div class="flex flex-col gap-2">
+          <h2 class="card-title text-2xl font-bold text-base-content">Profissões</h2>
+          <button
+            class="btn btn-primary btn-sm gap-2 w-fit shadow-sm hover:scale-[1.02] hover:shadow-md transition-all duration-200"
+            (click)="abrirModalCadastrar()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Cadastrar Profissão
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="select-tamanho-pagina" class="text-sm font-medium text-base-content/70 whitespace-nowrap">Itens por página:</label>
+          <select id="select-tamanho-pagina" class="select select-bordered select-sm text-base-content bg-base-100" (change)="mudarTamanho($event)" [value]="size()">
+            <option value="5">5</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Estado de carregamento -->
+       @if (loading()) {
+        <div class="flex justify-center items-center py-20">
+          <span class="loading loading-spinner loading-lg text-primary"></span>
+        </div>
+       } @else {
+        <!-- Tabela DaisyUI limpa com Signals puros -->
+         <div class="overflow-x-auto">
+            <table class="table table-zebra w-full text-base-content">
+              <thead>
+                <tr class="text-base-content/80 align-top">
+                  <th>
+                    <div class="flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1.5 w-fit text-left cursor-pointer select-none hover:text-primary transition-colors"
+                        (click)="alternarOrdenacao('dsDescricao')">
+                        <label for="input-filtro-profissao" class="cursor-pointer font-semibold">Profissão</label>
+                        <span
+                          class="text-[11px] leading-none transition-transform"
+                          [class.text-primary]="sortField() === 'dsDescricao'"
+                          [class.opacity-40]="sortField() !== 'dsDescricao'">
+                          {{ sortField() === 'dsDescricao' && sortDirection() === 'desc' ? '▼' : '▲' }}
+                        </span>
+                      </button>
+                      <input
+                        id="input-filtro-profissao"
+                        type="text"
+                        placeholder="Filtrar profissão..."
+                        class="input input-bordered input-xs w-full bg-base-100 text-base-content font-normal"
+                        [value]="filtroModel().dsDescricao"
+                        (input)="atualizarFiltro('dsDescricao', $event)"
+                        autocomplete="off" />
+                    </div>
+                  </th>
+                  <th>
+                    <div class="flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1.5 w-fit text-left cursor-pointer select-none hover:text-primary transition-colors"
+                        (click)="alternarOrdenacao('dsCBO')">
+                        <label for="input-filtro-cbo" class="cursor-pointer font-semibold">CBO</label>
+                        <span
+                          class="text-[11px] leading-none transition-transform"
+                          [class.text-primary]="sortField() === 'dsCBO'"
+                          [class.opacity-40]="sortField() !== 'dsCBO'">
+                          {{ sortField() === 'dsCBO' && sortDirection() === 'desc' ? '▼' : '▲' }}
+                        </span>
+                      </button>
+                      <input
+                        id="input-filtro-cbo"
+                        type="text"
+                        placeholder="Filtrar CBO..."
+                        class="input input-bordered input-xs w-full bg-base-100 text-base-content font-normal"
+                        [value]="filtroModel().dsCBO"
+                        (input)="atualizarFiltro('dsCBO', $event)"
+                        autocomplete="off" />
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (loading()) {
+                  <tr>
+                    <td colspan="2" class="text-center py-12">
+                      <span class="loading loading-spinner loading-lg text-primary"></span>
+                    </td>
+                  </tr>
+                } @else {
+                  @for (item of profissoes(); track item.id) {
+                    <tr>
+                      <td class="font-semibold text-base-content">
+                        <a class="link link-primary hover:underline cursor-pointer font-bold" (click)="abrirModalDetalhar(item.id)">
+                          {{ item.dsDescricao }}
+                        </a>
+                      </td>
+                      <td class="font-mono text-base-content/80">
+                        {{ item.dsCBO || '-'  | mask: '0000-00' }}
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="2" class="text-center py-8 text-base-content/60">Nenhuma profissão encontrada.</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+         <!-- Rodapé de Paginaçao -->
+         <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mt-6 pt-4 border-t border-base-200">
+          <div class="text-sm text-base-content/70">
+             Mostrando página <span class="font-bold text-base-content">{{ page() + 1 }}</span> de <span class="font-bold text-base-content">{{ totalPages() }}</span>
+             (Total de <span class="font-bold text-base-content">{{ totalElements() }}</span> profissões)
+          </div>
+
+          <!-- Botões de Paginação DaisyUI (Join) -->
+           <div class="join">
+            <button class="join-item btn btn-sm" [disabled]="isFirst()" (click)="mudarPagina(0)" title="Primeira página"> «« </button>
+            <button class="join-item btn btn-sm" [disabled]="isFirst()" (click)="mudarPagina(page() - 1)"> « Anterior </button>
+            <button class="join-item btn btn-sm" [disabled]="isLast()" (click)="mudarPagina(page() + 1)"> Próxima » </button>
+            <button class="join-item btn btn-sm" [disabled]="isLast()" (click)="mudarPagina(totalPages() - 1)" title="Última página"> »» </button>
+           </div>
+         </div>
+       }
+    </div>
+  </div>
+</div>
+
+<!-- Componente Dialog de Cadastro -->
+<!-- <app-profissao-cadastrar #dialogCadstrar (salvo)="onProfissaoCadastrada($event)"></app-profissao-cadastrar>
+<app-profissao-detalhar #dialogDetalhar (atualizado)="onProfissaoAtualizada($event)" (excluido)="onProfissaoExluida($event)"></app-profissao-detalhar> -->
+
+<app-success-modal #successModal [mensagem]="mensagemSucessoModal()" (fechado)="fecharModalSucesso()"></app-success-modal>
+
+
+
+
+
+<!-- <div class="header-container">
   <h2 class="card-title text-2xl">Cadastro de Profissões</h2>
   <button *appHasPermission="'T_CFT_MASTER'" mat-raised-button color="primary" (click)="cadastrar()">
     <mat-icon>add</mat-icon> Cadastrar Profissão
@@ -61,4 +209,4 @@
     [pageSizeOptions]="[5, 10, 20]"
     (page)="mudouPagina($event)"
     showFirstLastButtons  />
-</div>
+</div> -->

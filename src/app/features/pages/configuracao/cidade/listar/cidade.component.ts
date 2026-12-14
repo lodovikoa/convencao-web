@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, ViewChild, ElementRef, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, signal, ViewChild } from '@angular/core';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Cidade } from '@shared/interfaces/configuracao/cidade';
@@ -16,11 +16,7 @@ interface FiltroCidadeModel {
 }
 
 @Component({
-  imports: [
-    CidadeDialogCadastrarComponent,
-    CidadeDialogDetalharComponent,
-    SuccessModalComponent
-],
+  imports: [ CidadeDialogCadastrarComponent, CidadeDialogDetalharComponent, SuccessModalComponent ],
   selector: 'app-cidade',
   styleUrl: './cidade.component.scss',
   templateUrl: './cidade.component.html',

@@ -4,3 +4,8 @@ export interface Profissao {
   dsCBO: string;
   links: string[];
 }
+
+export interface FiltroProfissaoModel {
+  dsDescricao: string;
+  dsCBO: string;
+}

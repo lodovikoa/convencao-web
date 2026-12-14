@@ -1,235 +1,165 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { HasPermissionDirectiveDirective } from '@shared/directives/has-permission-directive.directive';
-import { ProfissaoService } from '../../../../../shared/services/configuracao/profissao.service';
-import { Profissao } from '@shared/interfaces/configuracao/profissao';
-import { BehaviorSubject, finalize, switchMap, tap, debounceTime, Subject } from 'rxjs';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ProfissaoCadastrarComponent } from '../dialog/profissao-cadastrar/profissao-cadastrar.component';
-import { ProfissaoAlterarComponent } from '../dialog/profissao-alterar/profissao-alterar.component';
-import { ConfirmDialogComponent } from '@features/pages/dialogo/confirm-dialog/confirm-dialog.component';
-import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { MatSortModule, Sort } from '@angular/material/sort';
-import { NgxMaskPipe, provideNgxMask, NgxMaskDirective } from 'ngx-mask';
-import { FormsModule, ɵInternalFormsSharedModule } from "@angular/forms";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from '@angular/material/input';
+import { Component, inject, ChangeDetectionStrategy, ViewChild, signal, computed, effect } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { FiltroProfissaoModel, Profissao } from '@shared/interfaces/configuracao/profissao';
+import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada';
+import { ProfissaoService } from '@shared/services/configuracao/profissao.service';
+import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success-modal.component';
+import { provideNgxMask, NgxMaskPipe } from 'ngx-mask';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
+
+export type CampoOrdenacao = 'dsDescricao' | 'dsCBO';
+export type DirecaoOrdenacao = 'asc' | 'desc';
 
 @Component({
   selector: 'app-profissao-listar',
-  imports: [
-    CommonModule,
-    MatTableModule,
-    MatIconModule,
-    MatButtonModule,
-    MatTooltipModule,
-    MatSnackBarModule,
-    MatPaginatorModule,
-    MatSortModule,
-    MatProgressSpinnerModule,
-    HasPermissionDirectiveDirective,
-    NgxMaskPipe,
-    ɵInternalFormsSharedModule,
-    NgxMaskDirective,
-    MatFormFieldModule,
-    FormsModule,
-    MatInputModule
-],
+  imports: [ NgxMaskPipe, SuccessModalComponent, SuccessModalComponent],
+  // imports: [NgxMaskDirective, SuccessModalComponent, ProfissaoCadastrarComponent, ProfissaoDetalharComponent, SuccessModalComponent],
   providers: [provideNgxMask()],
   templateUrl: './profissao-listar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './profissao-listar.component.scss',
 })
 export class ProfissaoListarComponent {
 
-  private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  // Estado reativo de ordenação (padrão: dsDescricao ASC)
+  protected readonly sortField = signal<CampoOrdenacao>('dsDescricao');
+  protected readonly sortDirection = signal<DirecaoOrdenacao>('asc');
+
+  protected readonly sortParam = computed(() => `${this.sortField()},${this.sortDirection()}`);
+
   private readonly profissaoService = inject(ProfissaoService);
 
-  private readonly searchSubject = new Subject<void>();
+  @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: any; // ProfissaoCadastrarComponent;
+  @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: any; // ProfissaoDetalharComponent;
+  @ViewChild('successModal') protected readonly sucessModal!: SuccessModalComponent;
 
-  isLoading = signal(false);
+  protected readonly mensagemSucessoModal = signal<string>('');
 
-  // Ojeto para bind do ngModel
-  filtros = {
-    dsDescricao: '',
-    dsCBO: ''
-  };
+  protected readonly filtroModel = signal<FiltroProfissaoModel>({dsDescricao: '', dsCBO: ''});
 
-  // 1 - Refreência para o paginador usando a nova sintaxe do Signal (Angular 21)
-  paginator = viewChild(MatPaginator);
+  // Estados reativos de paginação e controle
+  protected readonly page = signal<number>(0);
+  protected readonly size = signal<number>(10);
+  protected readonly loading = signal<boolean>(false);
+  protected readonly triggerReload = signal<number>(0);
 
-  datasource = new MatTableDataSource<Profissao>([]);
-
-  // Criamos um "gatilho". O valor inicial 'undefined' dispara a primeira busca.
-  private readonly refreshList$ = new BehaviorSubject<{
-    page: number,
-    size: number,
-    sort: string,
-    dsDescricao?: string,
-    dsCBO?: string
-  }>({
-    page: 0,
-    size: 10,
-    sort: 'dsDescricao,asc',
-    dsDescricao: '',
-    dsCBO: ''
-  });
-
-  displayedColumns: string[] = ['dsDescricao', 'dsCBO', 'acoes'];
-
-
-  profissoesResponse = toSignal(
-    this.refreshList$.pipe(
-      tap(() => this.isLoading.set(true)), // Inicia o loading ao disparar a requisição
-      switchMap((p) => this.profissaoService.listar(p.page, p.size, p.sort, p.dsDescricao, p.dsCBO).pipe(
-          // delay(2000), // <--- ADICIONE ISSO: Simula um atraso de 2 segundos
-          finalize(() => this.isLoading.set(false)) // Desliga o loading ao finalizar (sucesso ou erro)
-        ))
-    )
+  // Signals com debounce aplicados sobre as propriedades do model
+  protected readonly filtroDescricao = toSignal(
+    toObservable(computed(() => this.filtroModel().dsDescricao)).pipe(debounceTime(1000), distinctUntilChanged()), { initialValue: '' }
   );
 
-  // Função para capturar a mudança de ordenação
-  ordenar(event: Sort) {
-    if (!event.active || !event.direction) {
-      return;
-    }
+  protected readonly filtroCbo = toSignal(
+    toObservable(computed(() => this.filtroModel().dsCBO)).pipe(debounceTime(1000), distinctUntilChanged()), { initialValue: '' }
+  );
 
-  // Resetar o índice visual do paginador
-    const pg = this.paginator();
-    if (pg) {
-      pg.pageIndex = 0;
-    }
+  protected readonly profissoes = signal<Profissao[]>([]);
+  protected readonly paginaAtual = signal<RespostaPaginada<Profissao> | null>(null);
 
-    // Disparar a nova busca na API
-    this.refreshList$.next({
-      ...this.refreshList$.value,
-      page: 0, // Resetamos para a primeira página ao ordenar
-      sort: `${event.active},${event.direction}`
-    });
-  }
-
-  // 3 - Função para capturar a mudança de página no HTML
-  mudouPagina(event: PageEvent) {
-    this.refreshList$.next({
-      ...this.refreshList$.value,
-      page: event.pageIndex,
-      size: event.pageSize
-    });
-  }
+  // Computed properties para paginação e controle visual
+  protected readonly totalPages = computed(() => this.paginaAtual()?.pageable.pageTotal ?? 0);
+  protected readonly totalElements = computed(() => this.paginaAtual()?.pageable.elementsTotal ?? 0);
+  protected readonly isFirst = computed(() => this.paginaAtual()?.pageable.pageFirst ?? 0);
+  protected readonly isLast = computed(() => this.paginaAtual()?.pageable.pageLast ?? 0);
 
   constructor() {
-    // Configura o debounce para evitar chamadas excessivas à API enquanto o usuário digita
-    this.searchSubject.pipe(debounceTime(500)).subscribe(() => {
-      this.executarBusca();
-    });
-
-    // 3 - Efeito que observa mudanças no Signal 'estados' e atualiza o Datasource
     effect(() => {
-      const response = this.profissoesResponse();
+      const currentPage = this.page();
+      const currentSize = this.size();
+      const descricao = this.filtroDescricao();
+      const cbo = this.filtroCbo();
+      const sort = this.sortParam();
+      this.triggerReload();
 
-      if (response && response.content) {
-        // Alimenta a tabela apenas com a lista de registros
-        this.datasource.data = response.content;
+      this.carregarProfissoes(currentPage, currentSize, descricao, cbo, sort);
+    });
+  }
 
-        // Sincroniza o pageIndex do component visual com o que veio do servidor
-        const pg = this.paginator();
-        if (pg && response.pageable) {
-          pg.pageIndex = response.pageable.pageNumber;
-        }
+  protected carregarProfissoes(page: number, size: number, descricao?: string, cbo?: string, sort: string = 'dsDescricao,asc'): void {
+    this.loading.set(true);
+    this.profissaoService.listar(page, size, sort, descricao, cbo).subscribe({
+      next: (response) => {
+        this.profissoes.set(response.content);
+        this.paginaAtual.set(response);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        console.error('Erro ao carregar profissões: ', err);
+        this.loading.set(false);
       }
     });
   }
 
-  aoDigitar() {
-    this.searchSubject.next();
+  protected alternarOrdenacao(campo: CampoOrdenacao): void {
+    if (this.sortField() === campo) {
+      this.sortDirection.update((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortField.set(campo);
+      this.sortDirection.set('asc');
+    }
+    this.page.set(0);
   }
 
-  private executarBusca() {
-    const pg = this.paginator();
-    if (pg) pg.pageIndex = 0;
+  // Atualizador reativo centralizado no model de filtros
+  protected atualizarFiltro(campo: keyof FiltroProfissaoModel, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    let valor = input.value;
+    this.page.set(0);
 
-    this.refreshList$.next({
-      ...this.refreshList$.value,
-      page: 0,
-      dsDescricao: this.filtros.dsDescricao,
-      dsCBO: this.filtros.dsCBO
-    });
+    this.filtroModel.update(model => ({
+      ...model,
+      [campo]: valor
+    }));
   }
 
-  // Função para disparar o gatilho
-  recarregarDados() {
-    const atual = this.refreshList$.value;
-    this.refreshList$.next(atual);
+  protected abrirModalCadastrar(): void {
+    if(this.dialogCadastrar) {
+      this.dialogCadastrar.abrir();
+    }
   }
 
-  cadastrar() {
-    const dialogRef = this.dialog.open(ProfissaoCadastrarComponent, {
-      width: '800px',
-      disableClose: true
-    });
-
-    dialogRef.afterClosed().subscribe(saved => {
-      if (saved) {
-        this.snackBar.open('Profissão cadastrada com sucesso!', 'Fechar', {
-          duration: 10000,
-          horizontalPosition: 'center',
-          verticalPosition: 'top',
-          panelClass: ['success-snackbar']
-        });
-        this.recarregarDados();
-      }
-    });
+  protected abrirModalDetalhar(id: number): void {
+    if(this.dialogDetalhar) {
+      this.dialogDetalhar.abrir(id);
+    }
   }
 
-  editar(profissao: Profissao) {
-    const dialogRef = this.dialog.open(ProfissaoAlterarComponent, {
-      width: '800px',
-      disableClose: true,
-      data: { ...profissao }
-    });
-
-    dialogRef.afterClosed().subscribe(saved => {
-      if (saved) {
-        this.snackBar.open('Profissão atualizada com sucesso!', 'Fechar', {
-          duration: 10000,
-          horizontalPosition: 'center',
-          verticalPosition: 'top',
-          panelClass: ['success-snackbar']
-        });
-        this.recarregarDados();
-      }
-    });
+  protected onProfissaoCadastrada(nomeProfissao: string): void {
+    this.mensagemSucessoModal.set(`A profissão "${nomeProfissao}" foi cadastrada com sucesso.`);
+    this.reccarregarLista();
+    this.sucessModal?.abrir();
   }
 
-  excluir(profissao: Profissao) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        width: '350px',
-        disableClose: true,
-        data: { message: 'Tem certeza que deseja excluir a profissão?' }
-      });
-
-      dialogRef.afterClosed().subscribe(result => {
-        if (result) {
-          this.profissaoService.excluir(profissao.id).subscribe({
-            next: () => {
-              this.snackBar.open('Profissão excluída com sucesso!', 'Fechar', {
-                duration: 10000,
-                horizontalPosition: 'center',
-                verticalPosition: 'top',
-                panelClass: ['success-snackbar']
-              });
-              this.recarregarDados();
-            }
-          });
-        }
-      });
+  protected onProfissaoAtualizada(nomeProfissao: string): void {
+    this.mensagemSucessoModal.set(`A profissão "${nomeProfissao}" foi atualizada com sucesso.`);
+    this.reccarregarLista();
+    this.sucessModal?.abrir();
   }
+
+  protected onProfissaoExluida(nomeProfissao: string): void {
+    this.mensagemSucessoModal.set(`A profissão "${nomeProfissao}" foi excluída com sucesso.`);
+    this.reccarregarLista();
+    this.sucessModal?.abrir();
+  }
+
+  protected fecharModalSucesso(): void {
+    this.sucessModal?.fechar();
+    this.mensagemSucessoModal.set('');
+  }
+
+  protected reccarregarLista(): void {
+    this.triggerReload.update(v => v+1);
+  }
+
+  protected mudarPagina(novaPagina: number): void {
+    if(novaPagina >= 0 && novaPagina < this.totalPages()) {
+      this.page.set(novaPagina);
+    }
+  }
+
+  protected mudarTamanho(event: Event): void {
+    const novoTamanho = Number((event.target as HTMLSelectElement).value);
+    this.size.set(novoTamanho);
+    this.page.set(0);
+  }
+
 }
