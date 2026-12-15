@@ -1,36 +1,44 @@
-<h2 mat-dialog-title>Cadastrar Profissão</h2>
-    <mat-dialog-content [formGroup]="profissaoForm">
-      <div style="display: flex; flex-direction: column; gap: 30px; padding-top: 10px;">
-        <mat-form-field appearance="outline">
-          <mat-label>Descrição</mat-label>
-          <input matInput formControlName="dsDescricao" placeholder="Ex: Engenheiro">
-          @if (profissaoForm.get('dsDescricao')?.invalid && profissaoForm.get('dsDescricao')?.touched) {
-            <mat-error>Descrição é de preenchimento obrigatório com no máximo 150 caracteres.</mat-error>
-          }
-        </mat-form-field>
+<div class="p-6 bg-base-100 rounded-box w-full max-w-md">
+   <!-- Cabeçalho do Modal -->
+    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <h3 class="font-bold text-lg text-base-content">Cadastrar Profissão</h3>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="onCancel()">✕</button>
+    </div>
+  <div class="flex flex-col gap-4">
+    <!-- Campo Nome da profissão -->
+    <div class="form-control">
+      <label for="dsDescricao" class="label">
+        <span class="label-text font-semibold">Profissão</span>
+      </label>
+      <input id="dsDescricao" type="text" [formField]="profissaoForm.dsDescricao" placeholder="Nome da profissão" class="input input-bordered w-full" />
+      @if(profissaoForm.dsDescricao().touched() && profissaoForm.dsDescricao().errors().length > 0) {
+        @for (error of profissaoForm.dsDescricao().errors(); track error) {
+          <div class="text-error"> {{error.message}} </div>
+        }
+      }
+    </div>
 
-        <mat-form-field appearance="outline">
-          <mat-label>CBO</mat-label>
-          <input matInput formControlName="dsCBO" mask="0000-00" placeholder="Ex: 1111-10">
-          @if (profissaoForm.get('dsCBO')?.invalid && profissaoForm.get('dsCBO')?.touched) {
-            <mat-error>CBO se preenchido deve ter 6 caracteres.</mat-error>
-          }
-        </mat-form-field>
+    <!-- Campo CBO -->
+    <div class="form-control">
+      <label for="dsCbo" class="label">
+        <span class="label-text font-semibold">CBO</span>
+      </label>
+      <input id="dsCbo" type="text" [formField]="profissaoForm.dsCBO" placeholder="0000-00" mask="0000-00" class="input input-bordered w-full" />
+      @if (profissaoForm.dsCBO().touched() && profissaoForm.dsCBO().errors().length > 0) {
+        @for (error of profissaoForm.dsCBO().errors(); track error) {
+          <div class="text-error"> {{error.message}} </div>
+        }
+      }
+    </div>
+  </div>
 
-      </div>
-    </mat-dialog-content>
-
-    <mat-dialog-actions align="end">
-      <button mat-button (click)="onCancel()">Cancelar</button>
-      <button mat-raised-button
-              color="primary"
-              [disabled]="profissaoForm.invalid || isLoading()"
-              (click)="onSave()">
-          @if(isLoading()) {
-            <mat-spinner diameter="20" style="display: inline-block;" />
-          } @else {
-            Salvar
-          }
-      </button>
-    </mat-dialog-actions>
-
+  <div class="flex justify-end gap-2 mt-6">
+    <button class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
+    <button class="btn btn-primary" [disabled]="!profissaoForm().valid() || isLoading()" (click)="onSave()">
+      @if(isLoading()){
+        <span class="loading loading-spinner loading-xs"></span>
+      }
+      Salvar
+    </button>
+  </div>
+</div>

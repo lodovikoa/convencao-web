@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy, ViewChild, signal, computed, effect } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, ViewChild, signal, computed, effect, ElementRef } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FiltroProfissaoModel, Profissao } from '@shared/interfaces/configuracao/profissao';
 import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada';
@@ -6,13 +6,14 @@ import { ProfissaoService } from '@shared/services/configuracao/profissao.servic
 import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success-modal.component';
 import { provideNgxMask, NgxMaskPipe } from 'ngx-mask';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { ProfissaoCadastrarComponent } from '../dialog/profissao-cadastrar/profissao-cadastrar.component';
 
 export type CampoOrdenacao = 'dsDescricao' | 'dsCBO';
 export type DirecaoOrdenacao = 'asc' | 'desc';
 
 @Component({
   selector: 'app-profissao-listar',
-  imports: [ NgxMaskPipe, SuccessModalComponent, SuccessModalComponent],
+  imports: [ NgxMaskPipe, SuccessModalComponent, ProfissaoCadastrarComponent],
   // imports: [NgxMaskDirective, SuccessModalComponent, ProfissaoCadastrarComponent, ProfissaoDetalharComponent, SuccessModalComponent],
   providers: [provideNgxMask()],
   templateUrl: './profissao-listar.component.html',
@@ -29,7 +30,7 @@ export class ProfissaoListarComponent {
 
   private readonly profissaoService = inject(ProfissaoService);
 
-  @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: any; // ProfissaoCadastrarComponent;
+  @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: ElementRef<HTMLDialogElement>;
   @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: any; // ProfissaoDetalharComponent;
   @ViewChild('successModal') protected readonly sucessModal!: SuccessModalComponent;
 
@@ -103,6 +104,12 @@ export class ProfissaoListarComponent {
   protected atualizarFiltro(campo: keyof FiltroProfissaoModel, event: Event): void {
     const input = event.target as HTMLInputElement;
     let valor = input.value;
+
+    if (campo === 'dsCBO') {
+      valor = valor.replace(/\D/g, '').slice(0, 6);
+      input.value = valor;
+    }
+
     this.page.set(0);
 
     this.filtroModel.update(model => ({
@@ -112,9 +119,7 @@ export class ProfissaoListarComponent {
   }
 
   protected abrirModalCadastrar(): void {
-    if(this.dialogCadastrar) {
-      this.dialogCadastrar.abrir();
-    }
+    this.dialogCadastrar?.nativeElement.showModal();
   }
 
   protected abrirModalDetalhar(id: number): void {
@@ -125,19 +130,19 @@ export class ProfissaoListarComponent {
 
   protected onProfissaoCadastrada(nomeProfissao: string): void {
     this.mensagemSucessoModal.set(`A profissão "${nomeProfissao}" foi cadastrada com sucesso.`);
-    this.reccarregarLista();
+    this.recarregarLista();
     this.sucessModal?.abrir();
   }
 
   protected onProfissaoAtualizada(nomeProfissao: string): void {
     this.mensagemSucessoModal.set(`A profissão "${nomeProfissao}" foi atualizada com sucesso.`);
-    this.reccarregarLista();
+    this.recarregarLista();
     this.sucessModal?.abrir();
   }
 
   protected onProfissaoExluida(nomeProfissao: string): void {
     this.mensagemSucessoModal.set(`A profissão "${nomeProfissao}" foi excluída com sucesso.`);
-    this.reccarregarLista();
+    this.recarregarLista();
     this.sucessModal?.abrir();
   }
 
@@ -146,7 +151,7 @@ export class ProfissaoListarComponent {
     this.mensagemSucessoModal.set('');
   }
 
-  protected reccarregarLista(): void {
+  protected recarregarLista(): void {
     this.triggerReload.update(v => v+1);
   }
 
@@ -160,6 +165,13 @@ export class ProfissaoListarComponent {
     const novoTamanho = Number((event.target as HTMLSelectElement).value);
     this.size.set(novoTamanho);
     this.page.set(0);
+  }
+
+  protected fecharCadastrarDialog(salvo: boolean, nomeProfissao?: string): void {
+    this.dialogCadastrar?.nativeElement.close();
+    if(salvo) {
+      this.onProfissaoCadastrada(nomeProfissao || 'Profissão');
+    }
   }
 
 }

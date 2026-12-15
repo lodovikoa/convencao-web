@@ -20,7 +20,6 @@ export class ProfissaoService {
       if(dsCBO) { params = params.set('dsCBO', dsCBO) }
 
     const url = `${this.API_URL}/listarPage`;
-    console.log('url: ', url, '- param: ', params.toString());
     return this.http.get<RespostaPaginada<Profissao>>(url, { params });
   }
 
