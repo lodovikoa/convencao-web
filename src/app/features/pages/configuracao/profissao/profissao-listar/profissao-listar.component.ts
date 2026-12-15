@@ -30,7 +30,8 @@ export class ProfissaoListarComponent {
 
   private readonly profissaoService = inject(ProfissaoService);
 
-  @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: ElementRef<HTMLDialogElement>;
+ // @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: ElementRef<HTMLDialogElement>;
+  @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: ProfissaoCadastrarComponent;
   @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: any; // ProfissaoDetalharComponent;
   @ViewChild('successModal') protected readonly sucessModal!: SuccessModalComponent;
 
@@ -119,7 +120,7 @@ export class ProfissaoListarComponent {
   }
 
   protected abrirModalCadastrar(): void {
-    this.dialogCadastrar?.nativeElement.showModal();
+    this.dialogCadastrar?.abrir();
   }
 
   protected abrirModalDetalhar(id: number): void {
@@ -168,7 +169,7 @@ export class ProfissaoListarComponent {
   }
 
   protected fecharCadastrarDialog(salvo: boolean, nomeProfissao?: string): void {
-    this.dialogCadastrar?.nativeElement.close();
+    this.dialogCadastrar?.fecharModal();
     if(salvo) {
       this.onProfissaoCadastrada(nomeProfissao || 'Profissão');
     }

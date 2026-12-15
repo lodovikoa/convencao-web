@@ -132,16 +132,8 @@
   </div>
 </div>
 
-<!-- Modal DaisyUI para Cadastro -->
-<dialog #dialogCadastrar class="modal modal-middle">
-  <div class="modal-box bg-base-100 p-0 shadow-2xl border border-base-200">
-    <app-profissao-cadastrar (fechar)="fecharCadastrarDialog($event.salvo, $event.nomeProfissao)" />
-  </div>
-  <form method="dialog" class="modal-backdrop">
-    <button type="button" (click)="fecharCadastrarDialog(false)">fechar</button>
-  </form>
-</dialog>
-
+<!-- Componente Dialog de Cadastro -->
+<app-profissao-cadastrar #dialogCadastrar (fechar)="fecharCadastrarDialog($event.salvo, $event.nomeProfissao)" />
 
 
 

@@ -1,44 +1,78 @@
-<div class="p-6 bg-base-100 rounded-box w-full max-w-md">
-   <!-- Cabeçalho do Modal -->
+<dialog #modalCadastro class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
+
+    <!-- Cabeçalho do Modal -->
     <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
       <h3 class="font-bold text-lg text-base-content">Cadastrar Profissão</h3>
       <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="onCancel()">✕</button>
     </div>
-  <div class="flex flex-col gap-4">
-    <!-- Campo Nome da profissão -->
-    <div class="form-control">
-      <label for="dsDescricao" class="label">
-        <span class="label-text font-semibold">Profissão</span>
-      </label>
-      <input id="dsDescricao" type="text" [formField]="profissaoForm.dsDescricao" placeholder="Nome da profissão" class="input input-bordered w-full" />
-      @if(profissaoForm.dsDescricao().touched() && profissaoForm.dsDescricao().errors().length > 0) {
-        @for (error of profissaoForm.dsDescricao().errors(); track error) {
-          <div class="text-error"> {{error.message}} </div>
-        }
-      }
-    </div>
 
-    <!-- Campo CBO -->
-    <div class="form-control">
-      <label for="dsCbo" class="label">
-        <span class="label-text font-semibold">CBO</span>
-      </label>
-      <input id="dsCbo" type="text" [formField]="profissaoForm.dsCBO" placeholder="0000-00" mask="0000-00" class="input input-bordered w-full" />
-      @if (profissaoForm.dsCBO().touched() && profissaoForm.dsCBO().errors().length > 0) {
-        @for (error of profissaoForm.dsCBO().errors(); track error) {
-          <div class="text-error"> {{error.message}} </div>
+    <!-- Formulário com Signal Forms -->
+    <div class="space-y-4">
+
+      <!-- Nome da Profissão -->
+      <div class="flex flex-col gap-1 w-full">
+        <label for="cad-dsProfissao" class="label py-0">
+          <span class="label-text font-semibold">Profissão *</span>
+        </label>
+        <input
+          id="cad-dsProfissao"
+          type="text"
+          placeholder="Nome da profissão"
+          class="input input-bordered w-full bg-base-100 text-base-content"
+          [formField]="profissaoForm.dsDescricao"
+          autocomplete="off" />
+
+        <span class="text-xs text-base-content/60">
+          {{ profissaoForm.dsDescricao().value().length }}/150 caracteres
+        </span>
+
+        @if (profissaoForm.dsDescricao().touched() && profissaoForm.dsDescricao().errors().length > 0) {
+          @for (error of profissaoForm.dsDescricao().errors(); track error) {
+            <div class="text-error text-xs mt-1">{{ error.message }}</div>
+          }
         }
-      }
+      </div>
+
+      <!-- CBO (logo abaixo de Profissão) -->
+      <div class="flex flex-col gap-1 w-full">
+        <label for="cad-cbo" class="label py-0">
+          <span class="label-text font-semibold">CBO</span>
+        </label>
+        <input
+          id="cad-cbo"
+          type="text"
+          placeholder="Ex: 0000-00"
+          class="input input-bordered w-40 bg-base-100 text-base-content font-mono"
+          mask="0000-00"
+          [formField]="profissaoForm.dsCBO"
+          autocomplete="off" />
+        <span class="text-xs text-base-content/60">Máx. 6 dígitos</span>
+
+        @if (profissaoForm.dsCBO().touched() && profissaoForm.dsCBO().errors().length > 0) {
+          @for (error of profissaoForm.dsCBO().errors(); track error) {
+            <div class="text-error text-xs mt-1">{{ error.message }}</div>
+          }
+        }
+      </div>
+
+      <!-- Rodapé / Ações -->
+      <div class="modal-action pt-4 border-t border-base-200">
+        <button type="button" class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
+        <button type="button"
+                class="btn btn-primary"
+                [disabled]="!profissaoForm().valid() || isLoading()"
+                (click)="onSave()">
+          @if (isLoading()) {
+            <span class="loading loading-spinner loading-xs"></span>
+          }
+          Cadastrar
+        </button>
+      </div>
+
     </div>
   </div>
-
-  <div class="flex justify-end gap-2 mt-6">
-    <button class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
-    <button class="btn btn-primary" [disabled]="!profissaoForm().valid() || isLoading()" (click)="onSave()">
-      @if(isLoading()){
-        <span class="loading loading-spinner loading-xs"></span>
-      }
-      Salvar
-    </button>
-  </div>
-</div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="onCancel()">fechar</button>
+  </form>
+</dialog>
