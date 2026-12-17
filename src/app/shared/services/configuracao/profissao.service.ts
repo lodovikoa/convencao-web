@@ -27,6 +27,10 @@ export class ProfissaoService {
     return this.http.get<Profissao[]>(this.API_URL);
   }
 
+  buscarPorId(id: number): Observable<Profissao> {
+    return this.http.get<Profissao>(`${this.API_URL}/${id}`);
+  }
+
   editar(profissao: Profissao): Observable<Profissao> {
     const url = `${this.API_URL}/${profissao.id}`;
     return this.http.put<Profissao>(url, profissao);

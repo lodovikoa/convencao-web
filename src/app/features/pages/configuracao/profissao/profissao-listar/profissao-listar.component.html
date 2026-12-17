@@ -136,7 +136,6 @@
 <app-profissao-cadastrar #dialogCadastrar (fechar)="fecharCadastrarDialog($event.salvo, $event.nomeProfissao)" />
 
 
-
-<!-- <app-profissao-detalhar #dialogDetalhar (atualizado)="onProfissaoAtualizada($event)" (excluido)="onProfissaoExluida($event)"></app-profissao-detalhar> -->
+<app-profissao-detalhar #dialogDetalhar (atualizado)="onProfissaoAtualizada($event)" (excluido)="onProfissaoExluida($event)"></app-profissao-detalhar>
 
 <app-success-modal #successModal [mensagem]="mensagemSucessoModal()" (fechado)="fecharModalSucesso()"></app-success-modal>

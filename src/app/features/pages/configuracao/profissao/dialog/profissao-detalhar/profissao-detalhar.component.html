@@ -1,0 +1,127 @@
+<!-- Modal Principal de Detalhes / Edição -->
+<dialog #dialogElement class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box w-11/12 max-w-2xl bg-base-100 text-base-content shadow-2xl border border-base-200">
+
+    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <div>
+        <h3 class="font-bold text-xl text-base-content">
+          @if (isEditing()) {
+            Alterar Profissão
+          } @else {
+            Detalhar Profissão
+          }
+        </h3>
+        <p class="text-xs text-base-content/70">Visualize ou edite as informações cadastrais.</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="fechar()">✕</button>
+    </div>
+
+    @if (loading() && !profissaoCompleta()) {
+      <div class="flex justify-center items-center py-16">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
+    } @else {
+      <div class="flex flex-col gap-4">
+        <!-- Nome da profissão -->
+        <div class="form-control">
+          <label for="input-detalhar-descricao" class="label">
+            <span class="label-text font-medium">Profissão *</span>
+          </label>
+          <input type="text"
+                 id="input-detalhar-descricao"
+                 class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+                 [formField]="profissaoForm.dsDescricao" />
+          @if (isEditing()) {
+            <!-- Rodapé do input: Contador e Erro organizados -->
+            <div class="flex flex-col gap-1 mt-1 px-1">
+              <span class="text-xs text-base-content/60">
+                {{ profissaoForm.dsDescricao().value().length }}/150 caracteres
+              </span>
+
+              @if (profissaoForm.dsDescricao().touched() && profissaoForm.dsDescricao().errors().length > 0) {
+                @for (err of profissaoForm.dsDescricao().errors(); track err) {
+                  <div class="text-error text-xs">{{ err.message }}</div>
+                }
+              }
+            </div>
+          }
+        </div>
+
+        <!-- CBO -->
+        <div class="flex flex-col items-start">
+          <label for="input-detalhar-cbo" class="label pb-1">
+            <span class="label-text font-medium">CBO</span>
+          </label>
+          <input type="text"
+                 id="input-detalhar-cbo"
+                 class="input input-bordered input-sm w-full max-w-xs font-mono bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+                 [formField]="profissaoForm.dsCBO"
+                 [mask]="'0000-00'" />
+          @if (isEditing()) {
+            <!-- Rodapé do input: Contador e Erro organizados -->
+            <div class="flex flex-col gap-1 mt-1 px-1">
+              <span class="text-xs text-base-content/60">Máx. 6 dígitos</span>
+              @if (profissaoForm.dsCBO().touched() && profissaoForm.dsCBO().errors().length > 0) {
+                @for (err of profissaoForm.dsCBO().errors(); track err) {
+                  <div class="text-error text-xs">{{ err.message }}</div>
+                }
+              }
+            </div>
+          }
+        </div>
+
+        <div class="modal-action mt-6 pt-4 border-t border-base-200 flex justify-between items-center">
+          <div>
+            @if (!isEditing()) {
+              <button type="button" class="btn btn-outline btn-error btn-sm" (click)="abrirModalConfirmarExclusao()" [disabled]="loading()">
+                Excluir Profissão
+              </button>
+            }
+          </div>
+
+          <div class="flex gap-2">
+            @if (!isEditing()) {
+              <button type="button" class="btn btn-outline btn-primary" (click)="ativarEdicao()">
+                Editar Dados
+              </button>
+              <button type="button" class="btn" (click)="fechar()">Fechar</button>
+            } @else {
+              <button type="button" class="btn btn-ghost" (click)="cancelarEdicao()" [disabled]="loading()">Cancelar</button>
+              <button type="button" class="btn btn-primary" [disabled]="!profissaoForm().valid() || loading()" (click)="salvarAlteracoes()">
+                @if (loading()) {
+                  <span class="loading loading-spinner loading-sm"></span>
+                }
+                Salvar Alterações
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button (click)="fechar()">fechar</button>
+  </form>
+</dialog>
+
+<!-- Modal DaisyUI de Confirmação de Exclusão -->
+<dialog #confirmDialogElement class="modal modal-middle">
+  <div class="modal-box bg-base-100 text-base-content shadow-2xl border border-base-200">
+    <h3 class="font-bold text-lg text-error">Confirmar Exclusão</h3>
+    <p class="py-4 text-sm text-base-content/80">
+      Tem certeza de que deseja excluir a Profissão <strong class="text-base-content">"{{ profissaoCompleta()?.dsDescricao }}"</strong>?
+    </p>
+    <div class="modal-action justify-end gap-2">
+      <button type="button" class="btn btn-ghost btn-sm" (click)="fecharModalConfirmarExclusao()">Cancelar</button>
+      <button type="button" class="btn btn-error btn-sm px-4" (click)="confirmarExclusao()" [disabled]="loading()">
+        @if (loading()) {
+          <span class="loading loading-spinner loading-xs"></span>
+        }
+        Excluir
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button (click)="fecharModalConfirmarExclusao()">fechar</button>
+  </form>
+</dialog>

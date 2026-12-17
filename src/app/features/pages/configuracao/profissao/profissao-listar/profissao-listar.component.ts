@@ -7,14 +7,14 @@ import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success
 import { provideNgxMask, NgxMaskPipe } from 'ngx-mask';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { ProfissaoCadastrarComponent } from '../dialog/profissao-cadastrar/profissao-cadastrar.component';
+import { ProfissaoDetalharComponent } from '../dialog/profissao-detalhar/profissao-detalhar.component';
 
 export type CampoOrdenacao = 'dsDescricao' | 'dsCBO';
 export type DirecaoOrdenacao = 'asc' | 'desc';
 
 @Component({
   selector: 'app-profissao-listar',
-  imports: [ NgxMaskPipe, SuccessModalComponent, ProfissaoCadastrarComponent],
-  // imports: [NgxMaskDirective, SuccessModalComponent, ProfissaoCadastrarComponent, ProfissaoDetalharComponent, SuccessModalComponent],
+  imports: [ NgxMaskPipe, SuccessModalComponent, ProfissaoCadastrarComponent, ProfissaoDetalharComponent ],
   providers: [provideNgxMask()],
   templateUrl: './profissao-listar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,9 +30,8 @@ export class ProfissaoListarComponent {
 
   private readonly profissaoService = inject(ProfissaoService);
 
- // @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: ElementRef<HTMLDialogElement>;
   @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: ProfissaoCadastrarComponent;
-  @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: any; // ProfissaoDetalharComponent;
+  @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!:  ProfissaoDetalharComponent;
   @ViewChild('successModal') protected readonly sucessModal!: SuccessModalComponent;
 
   protected readonly mensagemSucessoModal = signal<string>('');
