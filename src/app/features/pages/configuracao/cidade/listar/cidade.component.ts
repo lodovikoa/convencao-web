@@ -106,6 +106,11 @@ export class CidadeComponent {
     const input = event.target as HTMLInputElement;
     let valor = input.value;
 
+    if (campo === 'ibge') {
+      valor = valor.replace(/\D/g, '').slice(0, 6);
+      input.value = valor;
+    }
+
     this.page.set(0);
 
     if (campo === 'uf') {

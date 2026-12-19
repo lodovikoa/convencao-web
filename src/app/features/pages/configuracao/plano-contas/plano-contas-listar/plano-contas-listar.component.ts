@@ -4,8 +4,11 @@ import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success
 import { PlanoContasCadastrarComponent } from '../dialog/plano-contas-cadastrar/plano-contas-cadastrar.component';
 import { FiltroPlanoContasModel, PlanoContas } from '@shared/interfaces/configuracao/plano-contas';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { debounce, debounceTime, distinctUntilChanged } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada';
+
+export type CampoOrdenacao = 'cdConta' | 'tpConta' | 'dsConta';
+export type DirecaoOrdenacao = 'asc' | 'desc';
 
 @Component({
   selector: 'app-plano-contas-listar',
@@ -20,6 +23,11 @@ export class PlanoContasListarComponent {
   @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: PlanoContasCadastrarComponent;
   // @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: PlanoContasDetalharComponent;
   @ViewChild('successModal') protected readonly successModal!: SuccessModalComponent;
+
+  // Estado reativo de ordenação (padrão: cdConta ASC)
+  protected readonly sortField = signal<CampoOrdenacao>('cdConta');
+  protected readonly sortDirection = signal<DirecaoOrdenacao>('asc');
+  protected readonly sortParam = computed(() => `${this.sortField()},${this.sortDirection()}`);
 
   protected readonly mensagemSucessoModal = signal<string>('');
 
@@ -65,15 +73,16 @@ export class PlanoContasListarComponent {
       const cdConta = this.filtroCdConta();
       const tpConta = this.filtroTpConta();
       const dsConta = this.filtroDsConta();
+      const sort = this.sortParam();
       this.triggerReload();
 
-      this.carregarPlanosContas(currentPage, currentSize, cdConta, tpConta, dsConta);
+      this.carregarPlanosContas(currentPage, currentSize, cdConta, tpConta, dsConta, sort);
     });
   }
 
-  protected carregarPlanosContas(page: number, size: number, cdConta?: number | null, tpConta?: string, dsConta?: string) {
+  protected carregarPlanosContas(page: number, size: number, cdConta?: number | null, tpConta?: string, dsConta?: string, sort: string = 'cdConta,asc') {
     this.loading.set(true);
-    this.planoContasService.listarPaginado(page, size, cdConta, dsConta, tpConta).subscribe({
+    this.planoContasService.listarPaginado(page, size, cdConta, dsConta, tpConta, sort).subscribe({
       next: (response) => {
         this.planosContas.set(response.content);
         this.paginaAtual.set(response);
@@ -152,6 +161,16 @@ export class PlanoContasListarComponent {
   protected mudarTamanho(event: Event): void {
     const novoTamanho = Number((event.target as HTMLSelectElement).value);
     this.size.set(novoTamanho);
+    this.page.set(0);
+  }
+
+  protected alternarOrdenacao(campo: CampoOrdenacao): void {
+    if (this.sortField() === campo) {
+      this.sortDirection.update((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortField.set(campo);
+      this.sortDirection.set('asc');
+    }
     this.page.set(0);
   }
 

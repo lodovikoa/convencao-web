@@ -33,21 +33,43 @@
                 <tr class="text-base-content/80 align-top">
                   <th class="w-28">
                     <div class="flex flex-col gap-1.5">
-                      <label for="input-filtro-codigo">Código</label>
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1.5 w-fit text-left cursor-pointer select-none hover:text-primary transition-colors"
+                        (click)="alternarOrdenacao('cdConta')">
+                        <label for="input-filtro-codigo" class="cursor-pointer font-semibold">Código</label>
+                        <span
+                          class="text-[11px] leading-none transition-transform"
+                          [class.text-primary]="sortField() === 'cdConta'"
+                          [class.opacity-40]="sortField() !== 'cdConta'">
+                          {{ sortField() === 'cdConta' && sortDirection() === 'desc' ? '▼' : '▲' }}
+                        </span>
+                      </button>
                       <input
                           id="input-filtro-codigo"
                           type="text"
                           inputmode="numeric"
                           placeholder="Filtrar..."
                           class="input input-bordered input-xs w-full bg-base-100 text-base-content font-normal"
-                          [value]="filtroModel().cdConta"
+                          [value]="filtroModel().cdConta ?? ''"
                           (input)="atualizarFiltros('cdConta', $event)"
                           autocomplete="off" />
                     </div>
                   </th>
-                  <th class="w-20 text-center">
+                  <th class="w-24 text-center">
                     <div class="flex flex-col items-center gap-1.5">
-                      <label for="input-filtro-tipo">Tipo</label>
+                      <button
+                        type="button"
+                        class="inline-flex items-center justify-center gap-1.5 w-fit cursor-pointer select-none hover:text-primary transition-colors"
+                        (click)="alternarOrdenacao('tpConta')">
+                        <label for="input-filtro-tipo" class="cursor-pointer font-semibold">Tipo</label>
+                        <span
+                          class="text-[11px] leading-none transition-transform"
+                          [class.text-primary]="sortField() === 'tpConta'"
+                          [class.opacity-40]="sortField() !== 'tpConta'">
+                          {{ sortField() === 'tpConta' && sortDirection() === 'desc' ? '▼' : '▲' }}
+                        </span>
+                      </button>
                       <input
                           id="input-filtro-tipo"
                           type="text"
@@ -61,7 +83,18 @@
                   </th>
                   <th class="w-auto">
                     <div class="flex flex-col gap-1.5">
-                      <label for="input-filtro-dsConta">Conta</label>
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1.5 w-fit text-left cursor-pointer select-none hover:text-primary transition-colors"
+                        (click)="alternarOrdenacao('dsConta')">
+                        <label for="input-filtro-dsConta" class="cursor-pointer font-semibold">Conta</label>
+                        <span
+                          class="text-[11px] leading-none transition-transform"
+                          [class.text-primary]="sortField() === 'dsConta'"
+                          [class.opacity-40]="sortField() !== 'dsConta'">
+                          {{ sortField() === 'dsConta' && sortDirection() === 'desc' ? '▼' : '▲' }}
+                        </span>
+                      </button>
                       <input
                           id="input-filtro-dsConta"
                           type="text"
@@ -74,30 +107,36 @@
                   </th>
                   <th class="w-36">
                     <div class="flex flex-col gap-1.5">
-                      <label for="dsConvencao">Convenção</label>
+                      <label for="dsConvencao" class="font-semibold">Convenção</label>
                     </div>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 @if (loading()) {
-                  <div class="flex justify-center items-center py-20">
-                    <span class="loading loading-spinner loading-lg text-primary"></span>
-                  </div>
-                } @else {
-                @for (item of planosContas(); track item.id) {
                   <tr>
-                    <td class="font-mono text-base-content/80 whitespace-nowrap">{{ item.cdConta }}</td>
-                    <td class="font-mono text-base-content/80 text-center whitespace-nowrap">{{ item.tpConta }}</td>
-                    <td class="font-mono text-base-content/80 break-words">
-                      <a class="link link-primary hover:underline cursor-pointer font-bold" (click)="abrirModalDetalhar(item.id)">
-                        {{ item.dsConta }}
-                      </a>
+                    <td colspan="4" class="text-center py-20">
+                      <span class="loading loading-spinner loading-lg text-primary"></span>
                     </td>
-                    <td class="font-mono text-base-content/80 truncate" [title]="item.convencao.dsReduzido">{{ item.convencao.dsReduzido }}</td>
                   </tr>
+                } @else {
+                  @for (item of planosContas(); track item.id) {
+                    <tr>
+                      <td class="font-mono text-base-content/80 whitespace-nowrap">{{ item.cdConta }}</td>
+                      <td class="font-mono text-base-content/80 text-center whitespace-nowrap">{{ item.tpConta }}</td>
+                      <td class="font-mono text-base-content/80 break-words">
+                        <a class="link link-primary hover:underline cursor-pointer font-bold" (click)="abrirModalDetalhar(item.id)">
+                          {{ item.dsConta }}
+                        </a>
+                      </td>
+                      <td class="font-mono text-base-content/80 truncate" [title]="item.convencao.dsReduzido">{{ item.convencao.dsReduzido }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="4" class="text-center py-8 text-base-content/60">Nenhuma conta encontrada.</td>
+                    </tr>
+                  }
                 }
-              }
               </tbody>
             </table>
           </div>
