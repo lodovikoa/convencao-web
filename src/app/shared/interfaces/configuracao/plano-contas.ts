@@ -8,3 +8,10 @@ export interface PlanoContas {
     convencao: ConvencaoResumo;
 
 }
+
+// Interface do Modelo de Filtros
+export interface FiltroPlanoContasModel {
+  cdConta: number | null;
+  tpConta: string;
+  dsConta: string;
+}

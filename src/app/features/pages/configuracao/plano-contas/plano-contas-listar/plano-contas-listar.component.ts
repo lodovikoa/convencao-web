@@ -1,149 +1,158 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, signal, ViewChild, ChangeDetectionStrategy } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { ConfirmDialogComponent } from '@features/pages/dialogo/confirm-dialog/confirm-dialog.component';
-import { PlanoContas } from '@shared/interfaces/configuracao/plano-contas';
+import { Component, ChangeDetectionStrategy, inject, ViewChild, signal, computed, effect } from '@angular/core';
 import { PlanoContasService } from '@shared/services/configuracao/plano-contas.service';
-import { BehaviorSubject, tap, switchMap, finalize } from 'rxjs';
-import { PlanoContasAlterarComponent } from '../dialog/plano-contas-alterar/plano-contas-alterar.component';
+import { SuccessModalComponent } from '@shared/utilitarios/success-modal/success-modal.component';
 import { PlanoContasCadastrarComponent } from '../dialog/plano-contas-cadastrar/plano-contas-cadastrar.component';
-import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
+import { FiltroPlanoContasModel, PlanoContas } from '@shared/interfaces/configuracao/plano-contas';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { debounce, debounceTime, distinctUntilChanged } from 'rxjs';
+import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada';
 
 @Component({
   selector: 'app-plano-contas-listar',
-  imports: [
-    CommonModule,
-    MatTableModule,
-    MatIconModule,
-    MatButtonModule,
-    MatTooltipModule,
-    MatSortModule,
-    MatSnackBarModule,
-    MatProgressSpinnerModule
-  ],
+  imports: [ SuccessModalComponent ],
   templateUrl: './plano-contas-listar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './plano-contas-listar.component.scss',
 })
 export class PlanoContasListarComponent {
-  private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
-  private readonly Service = inject(PlanoContasService);
 
-  @ViewChild(MatSort) sort!: MatSort; // Referência para o MatSort
+  private readonly planoContasService = inject(PlanoContasService);
+  @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: PlanoContasCadastrarComponent;
+  // @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: PlanoContasDetalharComponent;
+  @ViewChild('successModal') protected readonly successModal!: SuccessModalComponent;
 
-  isLoading = signal(false);
-  datasource = new MatTableDataSource<PlanoContas>([]);
-  displayedColumns: string[] = ['cdConta', 'dsConta', 'tpConta', 'convencao.dsReduzido', 'acoes'];
+  protected readonly mensagemSucessoModal = signal<string>('');
 
-  private refreshList$ = new BehaviorSubject<void>(undefined);
+  // Modelo reativo utilizado Signal puro
+  protected readonly filtroModel = signal<FiltroPlanoContasModel>({
+    cdConta: null,
+    tpConta: '',
+    dsConta: '',
+  });
 
-  response = toSignal(
-    this.refreshList$.pipe(
-      tap(() => this.isLoading.set(true)),
-      switchMap(() => this.Service.listar().pipe(
-        finalize(() => this.isLoading.set(false))
-      ))
-    )
+  // Estados reativos da paginação e controles
+  protected readonly page = signal<number>(0);
+  protected readonly size = signal<number>(10);
+  protected readonly loading = signal<boolean>(false);
+  protected readonly triggerReload = signal<number>(0);
+
+  // Signal com debounce aplicados sobre as propridades do model
+  protected readonly filtroCdConta = toSignal(
+    toObservable(computed(() => this.filtroModel().cdConta)).pipe(debounceTime(1000),distinctUntilChanged()), { initialValue: null }
   );
+
+  protected readonly filtroTpConta = toSignal(
+    toObservable(computed(() => this.filtroModel().tpConta)).pipe(debounceTime(1000), distinctUntilChanged()), { initialValue: '' }
+  );
+
+  protected readonly filtroDsConta = toSignal(
+    toObservable(computed(() => this.filtroModel().dsConta)).pipe(debounceTime(1000), distinctUntilChanged()), { initialValue: '' }
+  );
+
+  protected readonly planosContas = signal<PlanoContas[]>([]);
+  protected paginaAtual = signal<RespostaPaginada<PlanoContas> | null>(null);
+
+  // Computed properties para paginação e controle visual
+  protected readonly totalPages =    computed(() => this.paginaAtual()?.pageable.pageTotal ?? 0);
+  protected readonly totalElements = computed(() => this.paginaAtual()?.pageable.elementsTotal ?? 0);
+  protected readonly isFirst =       computed(() => this.paginaAtual()?.pageable.pageFirst ?? 0);
+  protected readonly isLast =        computed(() => this.paginaAtual()?.pageable.pageLast ?? 0);
 
   constructor() {
     effect(() => {
-      const data = this.response();
-      if (data) {
-        this.datasource.data = data;
+      const currentPage = this.page();
+      const currentSize = this.size();
+      const cdConta = this.filtroCdConta();
+      const tpConta = this.filtroTpConta();
+      const dsConta = this.filtroDsConta();
+      this.triggerReload();
 
-        // 3. Vincula o sort ao datasource assim que os dados chegam
-        this.datasource.sort = this.sort;
+      this.carregarPlanosContas(currentPage, currentSize, cdConta, tpConta, dsConta);
+    });
+  }
 
-        // 4. ESSENCIAL: Lógica para conseguir ordenar colunas com "sub-objetos" (convencao.dsReduzido)
-        this.datasource.sortingDataAccessor = (item: any, property: string) => {
-          if (property.includes('.')) {
-            return property.split('.').reduce((obj, key) => obj?.[key], item);
-          }
-          return item[property];
-        };
+  protected carregarPlanosContas(page: number, size: number, cdConta?: number | null, tpConta?: string, dsConta?: string) {
+    this.loading.set(true);
+    this.planoContasService.listarPaginado(page, size, cdConta, dsConta, tpConta).subscribe({
+      next: (response) => {
+        this.planosContas.set(response.content);
+        this.paginaAtual.set(response);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        console.error('Erro ao carregar Plano de Contas: ', err);
+        this.loading.set(false);
       }
     });
   }
 
-  ordenar(event: Sort) {
-    if(!event.active || !event.direction) {
-      return;
+  // Atualizador reativo centralizado do model de filtros
+  protected atualizarFiltros(campo: keyof FiltroPlanoContasModel, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    let valor = input.value;
+
+    if (campo === 'cdConta') {
+      valor = valor.replace(/\D/g, '').slice(0, 6);
+      input.value = valor;
+    }
+
+    this.page.set(0);
+
+    this.filtroModel.update(model => ({
+      ...model,
+      [campo]: valor
+    }));
+  }
+
+  protected abrirModalCadastrar(): void {
+    if (this.dialogCadastrar) {
+    //  this.dialogCadastrar.abrir();
     }
   }
 
-  recarregarDados() {
-    this.refreshList$.next();
+   protected abrirModalDetalhar(id: number): void {
+    // if (this.dialogDetalhar) {
+    //   this.dialogDetalhar.abrir(id);
+    // }
   }
 
-  cadastrar() {
-    const dialogRef = this.dialog.open(PlanoContasCadastrarComponent, {
-      width: '600px',
-      disableClose: true
-    });
-
-    dialogRef.afterClosed().subscribe(saved => {
-      if (saved) {
-        this.snackBar.open('Plano de Constas cadastrado com sucesso!', 'Fechar', {
-          duration: 10000,
-          horizontalPosition: 'center',
-          verticalPosition: 'top',
-          panelClass: ['success-snackbar']
-        });
-
-        this.recarregarDados();
-      }
-    });
+  protected onPlanoContasCadastrada(nomeConta: string): void {
+    this.mensagemSucessoModal.set(`A conta "${nomeConta}" foi cadastrada com sucesso.`);
+    this.recarregarLista();
+    this.successModal?.abrir();
   }
 
-  editar(entity: PlanoContas) {
-    const dialogRef = this.dialog.open(PlanoContasAlterarComponent, {
-      width: '600px',
-      disableClose: true,
-      data: { ...entity }
-    });
-
-    dialogRef.afterClosed().subscribe(saved => {
-      if (saved) {
-        this.snackBar.open('Plano de Contas atualizado com sucesso!', 'Fechar', {
-          duration: 10000,
-          horizontalPosition: 'center',
-          verticalPosition: 'top',
-          panelClass: ['success-snackbar']
-        });
-        this.recarregarDados();
-      }
-    });
+  protected onPlanoContasAtualizada(nomeConta: string): void {
+    this.mensagemSucessoModal.set(`A conta "${nomeConta}" foi atualizada com sucesso.`);
+    this.recarregarLista();
+    this.successModal?.abrir();
   }
 
-  excluir(entity: PlanoContas) {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '350px',
-      data: { nome: entity.dsConta }
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.Service.excluir(entity.id).subscribe({
-          next: () => {
-            this.snackBar.open('Plano de Contas excluído com sucesso!', 'Fechar', {
-              duration: 10000,
-              horizontalPosition: 'center',
-              verticalPosition: 'top',
-              panelClass: ['success-snackbar']
-            });
-            this.recarregarDados();
-          }
-        });
-      }
-    });
+  protected onPlanoContasExcluida(nomeConta: string): void {
+    this.mensagemSucessoModal.set(`A cidade "${nomeConta}" foi excluída com sucesso.`);
+    this.recarregarLista();
+    this.successModal?.abrir();
   }
+
+  protected fecharModalSucesso(): void {
+    this.successModal?.fechar();
+    this.mensagemSucessoModal.set('');
+  }
+
+  protected recarregarLista(): void {
+    this.triggerReload.update(v => v + 1);
+  }
+
+  protected mudarPagina(novaPagina: number): void {
+    if (novaPagina >= 0 && novaPagina < this.totalPages()) {
+      this.page.set(novaPagina);
+    }
+  }
+
+  protected mudarTamanho(event: Event): void {
+    const novoTamanho = Number((event.target as HTMLSelectElement).value);
+    this.size.set(novoTamanho);
+    this.page.set(0);
+  }
+
 }
