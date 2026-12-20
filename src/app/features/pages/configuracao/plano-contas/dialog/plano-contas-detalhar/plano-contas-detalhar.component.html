@@ -1,0 +1,204 @@
+<!-- Modal Principal de Detalhes / Edição -->
+<dialog #dialogElement class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
+
+    <!-- Cabeçalho do Modal -->
+    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <div>
+        <h3 class="font-bold text-lg text-base-content">
+          @if (isEditing()) {
+            Alterar Conta
+          } @else {
+            Detalhar Conta
+          }
+        </h3>
+        <p class="text-xs text-base-content/70">Visualize ou edite as informações cadastrais.</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="fechar()">✕</button>
+    </div>
+
+    @if (loading() && !contaCompleta()) {
+      <div class="flex justify-center items-center py-16">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
+    } @else {
+      <div class="space-y-4">
+
+        <!-- Código da Conta -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-cdConta" class="label-text font-semibold">Código *</label>
+          </legend>
+          <input
+            id="det-cdConta"
+            type="text"
+            inputmode="numeric"
+            mask="0*"
+            placeholder="Código"
+            class="input input-bordered w-40 bg-base-100 text-base-content font-mono disabled:bg-base-200 disabled:text-base-content"
+            [formField]="planoContasForm.cdConta"
+            autocomplete="off"
+          />
+          @if (isEditing() && planoContasForm.cdConta().touched() && planoContasForm.cdConta().errors().length > 0) {
+            @for (error of planoContasForm.cdConta().errors(); track error) {
+              <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
+          }
+        </fieldset>
+
+        <!-- Descrição da Conta -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-dsConta" class="label-text font-semibold">Conta *</label>
+          </legend>
+          <input
+            id="det-dsConta"
+            type="text"
+            placeholder="Descrição da conta"
+            class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+            [formField]="planoContasForm.dsConta"
+            autocomplete="off"
+          />
+          @if (isEditing()) {
+            <span class="text-xs text-base-content/60">
+              {{ planoContasForm.dsConta().value().length }}/100 caracteres
+            </span>
+            @if (planoContasForm.dsConta().touched() && planoContasForm.dsConta().errors().length > 0) {
+              @for (error of planoContasForm.dsConta().errors(); track error) {
+                <div class="text-error text-xs mt-1">{{ error.message }}</div>
+              }
+            }
+          }
+        </fieldset>
+
+        <!-- Tipo da Conta (Débito / Crédito) -->
+        <fieldset class="flex flex-col gap-2 w-full">
+          <legend class="label py-0">
+            <span class="label-text font-semibold">Tipo da Conta *</span>
+          </legend>
+
+          <div class="flex items-center gap-6">
+            @for (tipo of tiposConta; track tipo.value) {
+              <label class="label cursor-pointer justify-start gap-2 py-1" [attr.for]="'det-tpConta-' + tipo.value">
+                <input
+                  type="radio"
+                  id="det-tpConta"
+                  [attr.id]="'det-tpConta-' + tipo.value"
+                  [value]="tipo.value"
+                  class="radio radio-primary radio-sm"
+                  [formField]="planoContasForm.tpConta"
+                />
+                <span class="label-text">{{ tipo.label }}</span>
+              </label>
+            }
+          </div>
+
+          @if (isEditing() && planoContasForm.tpConta().touched() && planoContasForm.tpConta().errors().length > 0) {
+            @for (error of planoContasForm.tpConta().errors(); track error) {
+              <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
+          }
+        </fieldset>
+
+        <!-- Convenção -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-convencaoId" class="label-text font-semibold">Convenção *</label>
+          </legend>
+
+          <select
+            id="det-convencaoId"
+            class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+            [formField]="planoContasForm.convencaoId"
+          >
+            <option value="" disabled>Selecione uma convenção</option>
+            @for (convencao of convencaos(); track convencao.id) {
+              <option [value]="convencao.id">
+                {{ convencao.dsReduzido ?? convencao.dsConvencao ?? convencao.id }}
+              </option>
+            }
+          </select>
+
+          @if (isEditing() && planoContasForm.convencaoId().touched() && planoContasForm.convencaoId().errors().length > 0) {
+            @for (error of planoContasForm.convencaoId().errors(); track error) {
+              <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
+          }
+        </fieldset>
+
+        <!-- Rodapé / Ações -->
+        <div class="modal-action mt-6 pt-4 border-t border-base-200 flex justify-between items-center">
+          <div>
+            @if (!isEditing() && temPermissaoExcluir()) {
+              <button
+                type="button"
+                class="btn btn-outline btn-error btn-sm"
+                (click)="abrirModalConfirmarExclusao()"
+                [disabled]="loading()"
+              >
+                Excluir Conta
+              </button>
+            }
+          </div>
+
+          <div class="flex gap-2">
+            @if (!isEditing()) {
+              @if (temPermissaoEditar()) {
+                <button type="button" class="btn btn-outline btn-primary" (click)="ativarEdicao()">
+                  Editar Dados
+                </button>
+              }
+              <button type="button" class="btn" (click)="fechar()">Fechar</button>
+            } @else {
+              <button type="button" class="btn btn-ghost" (click)="cancelarEdicao()" [disabled]="loading()">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="!planoContasForm().valid() || loading()"
+                (click)="salvarAlteracoes()"
+              >
+                @if (loading()) {
+                  <span class="loading loading-spinner loading-sm"></span>
+                }
+                Salvar Alterações
+              </button>
+            }
+          </div>
+        </div>
+
+      </div>
+    }
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="fechar()">fechar</button>
+  </form>
+</dialog>
+
+<!-- Modal DaisyUI de Confirmação de Exclusão -->
+<dialog #confirmDialogElement class="modal modal-middle">
+  <div class="modal-box bg-base-100 text-base-content shadow-2xl border border-base-200">
+    <h3 class="font-bold text-lg text-error">Confirmar Exclusão</h3>
+    <p class="py-4 text-sm text-base-content/80">
+      Tem certeza de que deseja excluir a Conta <strong class="text-base-content">"{{ contaCompleta()?.dsConta }}"</strong>?
+    </p>
+    <div class="modal-action justify-end gap-2">
+      <button type="button" class="btn btn-ghost btn-sm" (click)="fecharModalConfirmarExclusao()">Cancelar</button>
+      <button
+        type="button"
+        class="btn btn-error btn-sm px-4"
+        (click)="confirmarExclusao()"
+        [disabled]="loading()"
+      >
+        @if (loading()) {
+          <span class="loading loading-spinner loading-xs"></span>
+        }
+        Excluir
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="fecharModalConfirmarExclusao()">fechar</button>
+  </form>
+</dialog>

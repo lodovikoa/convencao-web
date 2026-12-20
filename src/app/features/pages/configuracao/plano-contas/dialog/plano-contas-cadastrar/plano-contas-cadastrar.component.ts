@@ -1,69 +1,124 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSelectModule } from '@angular/material/select';
+import { Component, ChangeDetectionStrategy, inject, ViewChild, ElementRef, output, signal } from '@angular/core';
+import { form, FormField, maxLength, pattern, required } from '@angular/forms/signals';
 import { Convencao } from '@shared/interfaces/configuracao/convencao';
-import { PlanoContas } from '@shared/interfaces/configuracao/plano-contas';
+import { PlanoContasCadastroModel, PlanoContasCadastroPayload, TipoConta } from '@shared/interfaces/configuracao/plano-contas';
 import { ConvencaoService } from '@shared/services/configuracao/convencao.service';
 import { PlanoContasService } from '@shared/services/configuracao/plano-contas.service';
+import { NgxMaskDirective, provideNgxMask } from 'ngx-mask';
 
 @Component({
   selector: 'app-plano-contas-cadastrar',
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatButtonModule,
-    MatProgressSpinnerModule
-  ],
+  imports: [ FormField, NgxMaskDirective ],
+  providers: [ provideNgxMask() ],
   templateUrl: './plano-contas-cadastrar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './plano-contas-cadastrar.component.scss',
 })
 export class PlanoContasCadastrarComponent {
-  private readonly fb = inject(FormBuilder);
-  private readonly dialogRef = inject(MatDialogRef<PlanoContasCadastrarComponent>);
+  private readonly planoContasService = inject(PlanoContasService);
   private readonly convencaoService = inject(ConvencaoService);
-  private readonly Service = inject(PlanoContasService);
 
-  isLoading = signal(false);
+  @ViewChild('modalCadastro') private readonly modalCadastroRef!: ElementRef<HTMLDialogElement>;
 
-  convencaos = toSignal(this.convencaoService.listarConvencao(), { initialValue: [] as Convencao[] });
+  // Output emitindo o nome da conta cadastrada com sucesso
+  protected readonly salvo = output<string>();
 
-  form: FormGroup = this.fb.group({
-    cdConta: ['', [Validators.required, Validators.pattern(/^\d*$/)]],
-    dsConta: ['', [Validators.required, Validators.maxLength(100)]],
-    tpConta: ['', [Validators.required, Validators.maxLength(1), Validators.pattern(/^[DC]$/)]],
-    convencaoId: ['', [Validators.required]]
+  // Lista de Convencao para combobox
+  protected readonly convencaos = signal<Convencao[]>([]);
+  protected readonly isLoading = signal<boolean>(false);
+
+  protected readonly tiposConta: ReadonlyArray<{ value: TipoConta; label: string }> = [
+    { value: 'D', label: 'Débito' },
+    { value: 'C', label: 'Crédito' }
+  ]
+
+  // Modelo do formulário
+  protected readonly formModel = signal<PlanoContasCadastroModel>({
+    cdConta: null,
+    dsConta: '',
+    tpConta: '' as TipoConta,
+    convencaoId: '',
   });
 
-  onSave() {
-    if (!this.form.valid) {
-      return;
-    }
+  // Definição do formulário com Signal Forms e validações via schema
+  protected readonly planoContasForm = form(this.formModel, schema => {
+    required(schema.cdConta, { message: 'Número da conta é obrigatório' });
+    required(schema.dsConta, { message: 'Nome da conta é obrigatório' });
+    maxLength(schema.dsConta, 100, { message: 'Nome da conta deve ter no máximo 100 caracteres' });
+    required(schema.tpConta, { message: 'Tipo da conta (D)ébito ou (C)rédito é obrigatório'});
+    pattern(schema.tpConta, /^[DC]/, { message: 'Tipo da conta pode ter somente D ou C (Débito ou Crédito) ' });
+    required(schema.convencaoId, { message: 'Convenção é obrigatória' });
+  });
 
-    this.isLoading.set(true);
-    this.Service.cadastrar(this.form.value as PlanoContas).subscribe({
-      next: () => {
-        this.isLoading.set(false);
-        this.dialogRef.close(true);
+  public ngOnInit(): void {
+    this.carregarConvensaos();
+  }
+
+  private carregarConvensaos(): void {
+    this.convencaoService.listarConvencao().subscribe({
+      next: (lista) => {
+        this.convencaos.set(lista);
       },
-      error: () => {
-        this.isLoading.set(false);
+      error: (err) => {
+        console.error('Erro ao carregar convenção para combobox: ', err);
       }
     });
   }
 
-  onCancel() {
-    this.dialogRef.close(null);
+  public abrir(): void {
+    this.resetForm();
+    if(this.modalCadastroRef?.nativeElement) {
+      this.modalCadastroRef.nativeElement.showModal();
+    }
+  }
+
+  public fechar(): void {
+    if(this.modalCadastroRef?.nativeElement) {
+      this.modalCadastroRef.nativeElement.close();
+    }
+  }
+
+  protected onSave(): void {
+    if (this.planoContasForm().valid()) {
+      this.isLoading.set(true);
+      const dadosFormulario = this.formModel();
+      const nomeConta = dadosFormulario.dsConta.trim();
+      const convencaoIdNumero = dadosFormulario.convencaoId !== '' ? Number(dadosFormulario.convencaoId) : null;
+
+      const payload: PlanoContasCadastroPayload = {
+        cdConta: dadosFormulario.cdConta,
+        dsConta: nomeConta,
+        tpConta: dadosFormulario.tpConta.trim().toUpperCase() as TipoConta,
+        convencaoId: convencaoIdNumero,
+      };
+
+      this.planoContasService.cadastrar(payload as any).subscribe({
+        next: () => {
+          this.isLoading.set(false);
+          this.resetForm();
+          this.salvo.emit(nomeConta);
+          this.fechar();
+        },
+        error: (err) => {
+          console.error('Erro ao cadastrar Plano de Contas: ', err);
+          this.isLoading.set(false);
+        },
+      });
+    }
+  }
+
+  protected onCancel(): void {
+    this.resetForm();
+    this.fechar();
+  }
+
+  private resetForm(): void {
+    this.formModel.set({
+      cdConta: null,
+      dsConta: '',
+      tpConta: '' as TipoConta,
+      convencaoId: '',
+    });
+    this.planoContasForm().reset();
   }
 }

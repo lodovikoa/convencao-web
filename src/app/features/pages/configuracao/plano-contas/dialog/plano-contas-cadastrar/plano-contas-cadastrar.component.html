@@ -1,69 +1,105 @@
-<h2 mat-dialog-title>Cadastrar Plano de Contas</h2>
-
-<mat-dialog-content>
-  <form [formGroup]="form" style="padding-top: 10px;">
-
-    <div class="form-row">
-      <mat-form-field appearance="outline" class="flex-1">
-        <mat-label>Código da Conta</mat-label>
-        <input
-          matInput
-          formControlName="cdConta"
-          inputmode="numeric"
-          (input)="form.get('cdConta')?.setValue(form.get('cdConta')?.value.replace(/[^0-9]/g, ''))" >
-
-        @if (form.get('cdConta')?.hasError('pattern')) {
-          <mat-error>Apenas números são permitidos</mat-error>
-        }
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="flex-1">
-        <mat-label>Tipo</mat-label>
-        <input
-          matInput
-          formControlName="tpConta"
-          maxlength="1"
-          placeholder="(D)ébito ou (C)rébito"
-          (input)="form.get('tpConta')?.setValue(form.get('tpConta')?.value.toUpperCase().replace(/[^DC]/g, ''))" >
-
-        @if (form.get('tpConta')?.hasError('pattern')) {
-          <mat-error>Permitido apenas D (Débito) ou C (Crédito)</mat-error>
-        }
-      </mat-form-field>
-      </div>
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Descrição da Conta</mat-label>
-        <input matInput formControlName="dsConta">
-      </mat-form-field>
-
-      <div class="form-row">
-        <mat-form-field appearance="outline" class="flex-1">
-          <mat-label>Convenção</mat-label>
-          <mat-select formControlName="convencaoId">
-            <mat-option [value]="null">Selecione uma convenção</mat-option>
-            @for (convencao of convencaos(); track convencao.id) {
-              <mat-option [value]="convencao.id">
-                {{ convencao.dsReduzido }}
-              </mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+<dialog #modalCadastro class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
+    <!-- Cabeçalho do Modal -->
+    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <h3 class="font-bold text-lg text-base-content">Cadastrar Nova Conta</h3>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="onCancel()">✕</button>
     </div>
 
+    <!-- Formulário com Signal Forms -->
+    <div class="space-y-4">
+
+      <!-- Código da conta  -->
+       <div class="flex flex-col gap-1 w-full">
+        <label for="cad-cdConta" class="label py-0">
+          <span class="label-text font-semibold">Conta *</span>
+        </label>
+        <input id="cad-cdConta" mask="0*" type="text" placeholder="Código" class="input input-bordered w-40 bg-base-100 text-base-content font-mono" [formField]="planoContasForm.cdConta" autocomplete="off" />
+        @if (planoContasForm.cdConta().touched() && planoContasForm.cdConta().errors().length > 0) {
+          @for (error of planoContasForm.cdConta().errors(); track error) {
+            <div class="text-error text-xs mt-1">{{ error.message }}</div>
+          }
+        }
+       </div>
+
+       <!-- Nome da Conta -->
+        <div class="flex flex-col gap-1 w-full">
+          <label for="cad-dsConta" class="label py-0">
+            <span class="label-text font-semibold">Conta *</span>
+          </label>
+          <input id="cad-dsConta" type="text" placeholder="Descrição da conta" class="input input-bordered w-full bg-base-100 text-base-content" [formField]="planoContasForm.dsConta" autocomplete="off" />
+          <span class="text-xs text-base-content/60">
+           {{ planoContasForm.dsConta().value().length }}/100 caracteres
+          </span>
+
+          @if (planoContasForm.dsConta().touched() && planoContasForm.dsConta().errors().length > 0) {
+            @for (error of planoContasForm.dsConta().errors(); track error) {
+             <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
+          }
+        </div>
+
+        <!-- Tipo da Conta (Débito / Crédito) -->
+        <fieldset class="flex flex-col gap-2 w-full">
+          <legend class="label py-0">
+            <span class="label-text font-semibold">Tipo da Conta *</span>
+          </legend>
+
+          <div class="flex items-center gap-6">
+            @for (tipo of tiposConta; track tipo.value) {
+              <label class="label cursor-pointer justify-start gap-2 py-1">
+                <input type="radio" id="cad-tpConta" [value]="tipo.value" class="radio radio-primary radio-sm" [formField]="planoContasForm.tpConta" />
+                <span class="label-text">{{ tipo.label }}</span>
+              </label>
+            }
+          </div>
+
+          @if (planoContasForm.tpConta().touched() && planoContasForm.tpConta().errors().length > 0) {
+            @for (error of planoContasForm.tpConta().errors(); track error) {
+              <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
+          }
+        </fieldset>
+
+        <!-- Convenção (Combobox obrigatório) -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="cad-convencaoId" class="label-text font-semibold">Convenção *</label>
+          </legend>
+
+          <select
+            id="cad-convencaoId"
+            class="select select-bordered w-full bg-base-100 text-base-content"
+            [formField]="planoContasForm.convencaoId"
+          >
+            <option value="" disabled>Selecione uma convenção</option>
+            @for (convencao of convencaos(); track convencao.id) {
+              <option [value]="convencao.id">
+                {{ convencao.dsReduzido ?? convencao.dsConvencao ?? convencao.id }}
+              </option>
+            }
+          </select>
+
+          @if (planoContasForm.convencaoId().touched() && planoContasForm.convencaoId().errors().length > 0) {
+            @for (error of planoContasForm.convencaoId().errors(); track error) {
+              <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
+          }
+        </fieldset>
+
+        <!-- Rodapé / Ações -->
+        <div class="modal-action pt-4 border-t border-base-200">
+          <button type="button" class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="!planoContasForm().valid() || isLoading()" (click)="onSave()">
+            @if (isLoading()) {
+              <span class="loading loading-spinner loading-xs"></span>
+            }
+            Cadastrar
+          </button>
+        </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="onCancel()">Fechar</button>
   </form>
-</mat-dialog-content>
-
-<mat-dialog-actions align="end">
-  <button mat-button (click)="onCancel()">Cancelar</button>
-  <button mat-raised-button
-      color="primary"
-      [disabled]="form.invalid || isLoading()"
-      (click)="onSave()">
-    @if(isLoading()) {
-      <mat-progress-spinner diameter="20" mode="indeterminate" />
-    } @else {
-      Gravar
-    }
-  </button>
-</mat-dialog-actions>
-
+</dialog>

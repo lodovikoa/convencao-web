@@ -4,16 +4,18 @@
       <!-- Cabeçalho, Botão Novo abaixo do título e Seletor de Tamanho -->
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div class="flex flex-col gap-2">
-          <h2 class="card-title text-xl sm:text-2xl font-bold text-base-content">Contas Cadastradas</h2>
-          <button
-              type="button"
-              class="btn btn-primary btn-sm gap-2 w-fit shadow-sm hover:scale-[1.02] hover:shadow-md transition-all duration-200"
-              (click)="abrirModalCadastrar()">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            Nova conta
-          </button>
+          <h2 class="card-title text-xl sm:text-2xl font-bold text-base-content">Plano de Contas - Contas Cadastradas</h2>
+          @if (temPermissaoCadastrar()) {
+            <button
+                type="button"
+                class="btn btn-primary btn-sm gap-2 w-fit shadow-sm hover:scale-[1.02] hover:shadow-md transition-all duration-200"
+                (click)="abrirModalCadastrar()">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+              Nova conta
+            </button>
+          }
         </div>
         <div class="flex items-center gap-2 self-end sm:self-auto">
           <label for="select-tamanho-pagina" class="text-sm font-medium text-base-content/70 whitespace-nowrap">Itens por página:</label>
@@ -167,10 +169,10 @@
 </div>
 
 <!-- Componente Dialog de Cadastro -->
-<!-- <app-plano-contas-dialog-cadastrar #dialogCadastrar (salvo)="onPlanoContasCadastrada($event)" />  -->
+<app-plano-contas-cadastrar #dialogCadastrar (salvo)="onPlanoContasCadastrada($event)" />
 
 <!-- Componente Dialog de Detalhamento / Edição -->
-<!-- <app-plano-contas-dialog-detalhar #dialogDetalhar (atualizado)="onPlanoContasAtualizada($event)" (excluido)="onPlanoContasExcluida($event)" /> -->
+<app-plano-contas-detalhar #dialogDetalhar (atualizado)="onPlanoContasAtualizada($event)" (excluido)="onPlanoContasExcluida($event)" />
 
 <!-- Componente Reutilizável de Sucesso -->
 <app-success-modal #successModal [mensagem]="mensagemSucessoModal()" (fechado)="fecharModalSucesso()" />

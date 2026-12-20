@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { inject, Injectable, Service } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { PlanoContas } from '@shared/interfaces/configuracao/plano-contas';
 import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada';
 import { Observable } from 'rxjs';
@@ -37,8 +37,8 @@ export class PlanoContasService {
     return this.http.get<RespostaPaginada<PlanoContas>>(`${this.API_URL}/listarPage`, { params });
 }
 
-  buscarPorId(id: number) {
-    return this.http.get(`${this.API_URL}/${id}`);
+  buscarPorId(id: number): Observable<PlanoContas> {
+    return this.http.get<PlanoContas>(`${this.API_URL}/${id}`);
   }
 
   cadastrar(entity: Partial<PlanoContas>): Observable<PlanoContas> {

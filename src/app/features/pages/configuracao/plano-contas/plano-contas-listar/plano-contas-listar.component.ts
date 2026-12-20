@@ -6,22 +6,27 @@ import { FiltroPlanoContasModel, PlanoContas } from '@shared/interfaces/configur
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada';
+import { PlanoContasDetalharComponent } from '../dialog/plano-contas-detalhar/plano-contas-detalhar.component';
+import { BotaoPermissaoService } from '@shared/services/auth/botao-permissao.service';
 
 export type CampoOrdenacao = 'cdConta' | 'tpConta' | 'dsConta';
 export type DirecaoOrdenacao = 'asc' | 'desc';
 
 @Component({
   selector: 'app-plano-contas-listar',
-  imports: [ SuccessModalComponent ],
+  imports: [ SuccessModalComponent, PlanoContasCadastrarComponent, PlanoContasDetalharComponent ],
   templateUrl: './plano-contas-listar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './plano-contas-listar.component.scss',
 })
 export class PlanoContasListarComponent {
+  private botaoPermissao = inject(BotaoPermissaoService);
+
+  protected readonly temPermissaoCadastrar = this.botaoPermissao.permissaoSignal('planoContas', 'cadastrar');
 
   private readonly planoContasService = inject(PlanoContasService);
   @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: PlanoContasCadastrarComponent;
-  // @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: PlanoContasDetalharComponent;
+  @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: PlanoContasDetalharComponent;
   @ViewChild('successModal') protected readonly successModal!: SuccessModalComponent;
 
   // Estado reativo de ordenação (padrão: cdConta ASC)
@@ -115,14 +120,14 @@ export class PlanoContasListarComponent {
 
   protected abrirModalCadastrar(): void {
     if (this.dialogCadastrar) {
-    //  this.dialogCadastrar.abrir();
+      this.dialogCadastrar.abrir();
     }
   }
 
    protected abrirModalDetalhar(id: number): void {
-    // if (this.dialogDetalhar) {
-    //   this.dialogDetalhar.abrir(id);
-    // }
+    if (this.dialogDetalhar) {
+      this.dialogDetalhar.abrir(id);
+    }
   }
 
   protected onPlanoContasCadastrada(nomeConta: string): void {
@@ -138,7 +143,7 @@ export class PlanoContasListarComponent {
   }
 
   protected onPlanoContasExcluida(nomeConta: string): void {
-    this.mensagemSucessoModal.set(`A cidade "${nomeConta}" foi excluída com sucesso.`);
+    this.mensagemSucessoModal.set(`A conta "${nomeConta}" foi excluída com sucesso.`);
     this.recarregarLista();
     this.successModal?.abrir();
   }
