@@ -8,3 +8,10 @@ export interface TipoLancamento {
   planoContas: PlanoContasResumo;
   convencao: ConvencaoResumo;
 }
+
+// Interface do modelo de Filtros
+export interface FiltroTipoLancamentoModel {
+  dsTipoLancamento: string;
+  vlTipoLancamento: number | null;
+  dsConta: string;
+}

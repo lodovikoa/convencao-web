@@ -9,7 +9,8 @@ export type CadastroRecurso =
   | 'escolaridade'
   | 'departamento'
   | 'cargo'
-  | 'planoContas';
+  | 'planoContas'
+  | 'tipoLancamento';
 
 export type AcaoBotao = 'listar' | 'cadastrar' | 'editar' | 'excluir';
 
@@ -59,6 +60,12 @@ const REGRAS_BOTOES: RegraPermissao = {
     excluir: ['T_CFT_MASTER'],
   },
   planoContas: {
+    listar: [],
+    cadastrar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
+    editar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
+    excluir: ['T_CFT_MASTER'],
+  },
+  tipoLancamento: {
     listar: [],
     cadastrar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
     editar: ['T_CFT_MASTER', 'T_CFT_ADMINISTRADOR'],
