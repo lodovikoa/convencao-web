@@ -1,79 +1,116 @@
-import { Directive, HostListener, inject, OnInit, ElementRef } from '@angular/core';
-import { NgControl } from '@angular/forms';
+import { Directive, ElementRef, HostListener, effect, inject, input, output } from '@angular/core';
 
 @Directive({
-  selector: '[appMoedaBr]',
-  standalone: true
+  selector: 'input[appMoedaBr]',
+  standalone: true,
 })
-export class MoedaBrDirective implements OnInit { // <-- Implementa OnInit
-  private readonly ngControl = inject(NgControl);
-  private readonly elementRef = inject(ElementRef); // <-- Injeta a referência do elemento HTML
+export class MoedaBrDirective {
+  private readonly elementRef = inject(ElementRef<HTMLInputElement>);
 
-  ngOnInit(): void {
-    // Quando o componente carrega, pega o valor inicial numérico e formata
-    const valorInicial = this.ngControl.value;
-    if (valorInicial !== null && valorInicial !== undefined) {
-      // Transforma o número em string multiplicando por 100 para manter a lógica das casas decimais
-      // Ex: 1250.50 vira "125050"
-      const valorString = Math.round(valorInicial * 100).toString();
-      this.formatar(valorString);
-    }
+  /** Valor inicial opcional (número em reais, ex.: 1250.5, ou texto já formatado). */
+  public readonly valorInicial = input<number | string | null | undefined>(undefined);
+
+  /** Se true, inclui o prefixo "R$ " no texto formatado. */
+  public readonly prefixoSimbolo = input<boolean>(true);
+
+  /** Emite o texto formatado (ex.: "R$ 1.250,50" ou "") a cada alteração. */
+  public readonly valorFormatadoChange = output<string>();
+
+  /** Emite o valor numérico em reais (ex.: 1250.5 ou null) a cada alteração. */
+  public readonly valorNumericoChange = output<number | null>();
+
+  /** Emite quando o campo perde o foco (útil para markAsTouched no Signal Forms). */
+  public readonly touched = output<void>();
+
+  private readonly formatador = new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  private ultimoValorInicialSincronizado: number | string | symbol | null | undefined = Symbol('init');
+
+  constructor() {
+    effect(() => {
+      const inicial = this.valorInicial();
+      if (inicial === this.ultimoValorInicialSincronizado) {
+        return;
+      }
+      this.ultimoValorInicialSincronizado = inicial;
+
+      if (inicial === null || inicial === undefined || inicial === '') {
+        this.elementRef.nativeElement.value = '';
+        return;
+      }
+
+      if (typeof inicial === 'number') {
+        if (Number.isNaN(inicial)) {
+          this.elementRef.nativeElement.value = '';
+          return;
+        }
+        const centavos = Math.round(inicial * 100).toString();
+        this.aplicarMascara(centavos, false);
+        return;
+      }
+
+      this.aplicarMascara(inicial, false);
+    });
   }
 
   @HostListener('input', ['$event'])
-  onInput(event: Event) {
+  public onInput(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.formatar(input.value);
+    this.aplicarMascara(input.value, true);
   }
 
-  // Isolamos a lógica de formatação para ser usada tanto no OnInit quanto no Input
-  private formatar(valor: string): void {
-    const input = this.elementRef.nativeElement as HTMLInputElement;
+  @HostListener('paste', ['$event'])
+  public onPaste(event: ClipboardEvent): void {
+    event.preventDefault();
+    const textoColado = event.clipboardData?.getData('text') ?? '';
+    this.aplicarMascara(textoColado, true);
+  }
 
-    // 1. Remove absolutamente tudo que não for dígito numérico
-    let apenasDigitos = valor.replace(/\D/g, '');
+  @HostListener('click')
+  public onClick(): void {
+    const input = this.elementRef.nativeElement;
+    queueMicrotask(() => {
+      const fim = input.value.length;
+      input.setSelectionRange(fim, fim);
+    });
+  }
 
-    // Se o campo for totalmente limpo pelo usuário, reseta o estado
-    if (apenasDigitos === '') {
-      this.ngControl.control?.setValue(null, { emitEvent: false });
-      input.value = '';
+  @HostListener('blur')
+  public onBlur(): void {
+    this.touched.emit();
+  }
+
+  private aplicarMascara(rawValue: string, emitirEventos: boolean): void {
+    const input = this.elementRef.nativeElement;
+    const apenasDigitos = rawValue.replace(/\D/g, '');
+
+    if (!apenasDigitos) {
+      const zerado = this.prefixoSimbolo() ? 'R$ 0,00' : '0,00';
+      input.value = zerado;
+      if (emitirEventos) {
+        this.valorFormatadoChange.emit(zerado);
+        this.valorNumericoChange.emit(0);
+      }
       return;
     }
 
-    // 2. Garante o tamanho mínimo de caracteres para os centavos funcionarem
-    while (apenasDigitos.length < 3) {
-      apenasDigitos = '0' + apenasDigitos;
-    }
+    const numero = Number(apenasDigitos) / 100;
+    const parteFormatada = this.formatador.format(numero);
+    const textoFormatado = this.prefixoSimbolo() ? `R$ ${parteFormatada}` : parteFormatada;
 
-    // 3. Separa a string entre reais (inteira) e centavos (decimal)
-    const parteInteira = apenasDigitos.slice(0, -2);
-    const parteDecimal = apenasDigitos.slice(-2);
+    input.value = textoFormatado;
 
-    // Remove zeros à esquerda desnecessários da parte inteira
-    let parteInteiraLimpa = parteInteira.replace(/^0+/, '');
-    if (parteInteiraLimpa === '') {
-      parteInteiraLimpa = '0';
-    }
-
-    // 4. Cria a máscara visual com a vírgula brasileira e pontos de milhar
-    const parteInteiraFormatada = parteInteiraLimpa.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    const valorFormatado = `R$ ${parteInteiraFormatada},${parteDecimal}`;
-
-    // 5. Joga a atualização visual para o final da fila de renderização
-    setTimeout(() => {
-      input.value = valorFormatado;
+    queueMicrotask(() => {
+      const fim = input.value.length;
+      input.setSelectionRange(fim, fim);
     });
 
-    // 6. Atualiza o valor interno do formulário como um float válido
-    const valorNumerico = parseFloat(`${parteInteiraLimpa}.${parteDecimal}`);
-    this.ngControl.control?.setValue(valorNumerico, { emitEvent: false });
-  }
-
-  @HostListener('click', ['$event'])
-  onClick(event: MouseEvent) {
-    const input = event.target as HTMLInputElement;
-    setTimeout(() => {
-      input.setSelectionRange(input.value.length, input.value.length);
-    });
+    if (emitirEventos) {
+      this.valorFormatadoChange.emit(textoFormatado);
+      this.valorNumericoChange.emit(numero);
+    }
   }
 }

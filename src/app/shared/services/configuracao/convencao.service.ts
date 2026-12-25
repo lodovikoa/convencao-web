@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Service } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Convencao } from '@shared/interfaces/configuracao/convencao';
 import { Observable } from 'rxjs';
 
-@Service()
+@Injectable({ providedIn: 'root' })
 export class ConvencaoService {
 
   private readonly API_URL = '/api/convencao';

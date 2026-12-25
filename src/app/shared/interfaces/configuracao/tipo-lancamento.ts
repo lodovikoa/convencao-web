@@ -15,3 +15,19 @@ export interface FiltroTipoLancamentoModel {
   vlTipoLancamento: number | null;
   dsConta: string;
 }
+
+// Interface para o modelo do formulário de cadastro
+export interface TipoLancamentoCadastroModel {
+  dsTipoLancamento: string;
+  vlTipoLancamento: string;
+  planoContasId: string;
+  convencaoId: string;
+}
+
+// Payload esperado no envio para o backend
+export interface TipoLancamentoCadastroPayload {
+  dsTipoLancamento: string;
+  vlTipoLancamento: number | null,
+  planoContasId: number | null,
+  convencaoId: number | null,
+}

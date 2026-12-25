@@ -15,7 +15,7 @@ type DirecaoOrdenacao = 'asc'| 'desc';
 
 @Component({
   selector: 'app-tipo-lancamento-listar',
-  imports: [SuccessModalComponent, CurrencyPipe, TipoLancamentoCadastrarComponent, TipoLancamentoAlterarComponent],
+  imports: [SuccessModalComponent, CurrencyPipe, TipoLancamentoCadastrarComponent ],
   templateUrl: './tipo-lancamento-listar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './tipo-lancamento-listar.component.scss',
@@ -64,12 +64,11 @@ export class TipoLancamentoListarComponent {
 
   protected readonly tiposLancamentos = signal<TipoLancamento[]>([]);
   protected paginaAtual = signal<RespostaPaginada<TipoLancamento> | null>(null);
-
   // Computed propriedades para paginacao e controle visual
   protected readonly totalPages    = computed(() => this.paginaAtual()?.pageable.pageTotal ?? 0);
   protected readonly totalElements = computed(() => this.paginaAtual()?.pageable.elementsTotal ?? 0);
-  protected readonly isFirst       = computed(() => this.paginaAtual()?.pageable.pageFirst ?? 0);
-  protected readonly isLast        = computed(() => this.paginaAtual()?.pageable.pageLast ?? 0);
+  protected readonly isFirst       = computed(() => this.paginaAtual()?.pageable.pageFirst ?? true);
+  protected readonly isLast        = computed(() => this.paginaAtual()?.pageable.pageLast ?? true);
 
   constructor() {
     effect(() => {
@@ -94,7 +93,7 @@ export class TipoLancamentoListarComponent {
         this.loading.set(false);
       },
       error: (err) => {
-        console.error('Erro ao carregar Plano de Contas: ', err);
+        console.error('Erro ao carregar Tipos de Lançamento: ', err);
         this.loading.set(false);
       }
     });
@@ -119,7 +118,7 @@ export class TipoLancamentoListarComponent {
 
   protected abrirModalCadastrar(): void {
     if(this.dialogCadastrar) {
-   //   this.dialogCadastrar.abrir();
+      this.dialogCadastrar.abrir();
     }
   }
 
@@ -142,7 +141,7 @@ export class TipoLancamentoListarComponent {
   }
 
   protected onTipoLancamentoExcluido(nomeTpLancamento: string): void {
-    this.mensagemSucessoModal.set(`O tipo de lançamento "${nomeTpLancamento}" foi escluido com sucesso.`);
+    this.mensagemSucessoModal.set(`O tipo de lançamento "${nomeTpLancamento}" foi excluido com sucesso.`);
     this.recarregarLista();
     this.successModal?.abrir();
   }

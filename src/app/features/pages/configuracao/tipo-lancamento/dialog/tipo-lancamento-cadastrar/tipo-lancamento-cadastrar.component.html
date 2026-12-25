@@ -1,60 +1,127 @@
-<h2 mat-dialog-title>Cadastrar Tipos de Lançamento</h2>
-
-<mat-dialog-content>
-  <form [formGroup]="form" style="padding-top: 10px;">
-
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Tipo de Lançamento</mat-label>
-      <input matInput formControlName="dsTipoLancamento">
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Valor</mat-label>
-      <input
-        matInput
-        placeholder="R$ 0,00"
-        formControlName="vlTipoLancamento"
-        appMoedaBr >
-    </mat-form-field>
-
-    <div class="form-row">
-      <mat-form-field appearance="outline" class="flex-1">
-        <mat-label>Conta Contábil</mat-label>
-        <mat-select formControlName="planoContasId">
-          <mat-option [value]="null">Selecione uma conta</mat-option>
-          @for (plano of planoContas(); track plano.id) {
-          <mat-option [value]="plano.id">
-            {{ plano.dsConta  }} - ({{ plano.tpConta === 'D' ? 'Débito' : plano.tpConta === 'C' ? 'Crédito' : plano.tpConta }})
-          </mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+<dialog #modalCadastro class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
+    <!-- Cabeçalho do Modal -->
+    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <h3 class="font-bold text-lg text-base-content">Cadastrar Tipo de Lançamento</h3>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="onCancel()">✕</button>
     </div>
 
-    <div class="form-row">
-      <mat-form-field appearance="outline" class="flex-1">
-        <mat-label>Convenção</mat-label>
-        <mat-select formControlName="convencaoId">
-          <mat-option [value]="null">Selecione uma convenção</mat-option>
+    <!-- Nome do tipo de lançamento -->
+    <fieldset class="flex flex-col gap-2 w-full">
+      <legend class="label py-0"> <span class="label-text font-semibold">Tipo de Lançamento</span> </legend>
+      <input type="text"
+              id="cad-dsTipoLancamento"
+              placeholder="Descrição"
+              class="input input-bordered w-full bg-base-100 text-base-content"
+              [formField]="tipoLancamentoForm.dsTipoLancamento"
+              autocomplete="off" />
+      <span class="text-xs text-base-content/60">
+        {{ tipoLancamentoForm.dsTipoLancamento().value().length }}/40 caracteres
+      </span>
+
+      @if (tipoLancamentoForm.dsTipoLancamento().touched() && tipoLancamentoForm.dsTipoLancamento().errors().length > 0) {
+        @for (err of tipoLancamentoForm.dsTipoLancamento().errors(); track err) {
+          <div class="text-error text-xs mt-1"> {{ err.message }} </div>
+        }
+      }
+    </fieldset>
+
+    <!-- Valor do tipo de lançamento, de preenchimento opcional -->
+    <fieldset class="flex flex-col gap-2 w-full">
+      <legend class="label py-0"> <span class="label-text font-semibold">Valor</span> </legend>
+      <input type="text"
+              id="cad-vlTipoLancamento"
+              appMoedaBr
+              inputmode="numeric"
+              placeholder="R$ 0,00"
+              class="input input-bordered w-full bg-base-100 text-base-content"
+              [valorInicial]="formModel().vlTipoLancamento"
+              (valorFormatadoChange)="onValorFormatadoChange($event)"
+              (touched)="tipoLancamentoForm.vlTipoLancamento().markAsTouched()"
+              autocomplete="off" />
+    </fieldset>
+
+    <!-- Convenção (Combobox obrigatório) -->
+    <fieldset class="flex flex-col gap-1 w-full">
+        <legend class="label py-0">
+          <label for="cad-convencaoId" class="label-text font-semibold">Convenção *</label>
+        </legend>
+
+        <select id="cad-convencaoId"
+                class="select select-bordered w-full bg-base-100 text-base-content"
+                [formField]="tipoLancamentoForm.convencaoId"
+                (change)="onConvencaoChange()" >
+          <option value="" disabled>Selecione uma convenção</option>
           @for (convencao of convencaos(); track convencao.id) {
-          <mat-option [value]="convencao.id">
-            {{ convencao.dsReduzido }}
-          </mat-option>
+            <option [value]="convencao.id">
+              {{ convencao.dsReduzido ?? convencao.dsConvencao ?? convencao.id }}
+            </option>
           }
-        </mat-select>
-      </mat-form-field>
-    </div>
+        </select>
 
+        @if (tipoLancamentoForm.convencaoId().touched() && tipoLancamentoForm.convencaoId().errors().length > 0) {
+          @for (error of tipoLancamentoForm.convencaoId().errors(); track error) {
+            <div class="text-error text-xs mt-1">{{ error.message }}</div>
+          }
+        }
+      </fieldset>
+
+      <!-- Plano de contas (Combobox obrigatório) -->
+      <fieldset class="flex flex-col gap-1 w-full">
+        <legend class="label py-0">
+          <label for="cad-planoContasId" class="label-text font-semibold">Conta associada *</label>
+        </legend>
+
+        @if (!formModel().convencaoId) {
+          <select id="cad-planoContasId"
+                  class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200/60 disabled:text-base-content/50"
+                  disabled>
+            <option value="" disabled selected>Selecione uma convenção...</option>
+          </select>
+        } @else if (isLoadingContas()) {
+          <select id="cad-planoContasId"
+                  class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200/60 disabled:text-base-content/50"
+                  disabled>
+            <option value="" disabled selected>Carregando contas...</option>
+          </select>
+        } @else if (planoContas().length === 0) {
+          <select id="cad-planoContasId"
+                  class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200/60 disabled:text-base-content/50"
+                  disabled>
+            <option value="" disabled selected>Nenhuma conta encontrada para esta convenção</option>
+          </select>
+        } @else {
+          <select id="cad-planoContasId"
+                  class="select select-bordered w-full bg-base-100 text-base-content"
+                  [formField]="tipoLancamentoForm.planoContasId">
+            <option value="" disabled>Selecione uma conta</option>
+            @for (conta of planoContas(); track conta.id) {
+              <option [value]="conta.id">
+                {{ conta.dsConta }}
+              </option>
+            }
+          </select>
+        }
+
+        @if (tipoLancamentoForm.planoContasId().touched() && tipoLancamentoForm.planoContasId().errors().length > 0) {
+          @for (error of tipoLancamentoForm.planoContasId().errors(); track error) {
+            <div class="text-error text-xs mt-1">{{ error.message }}</div>
+          }
+        }
+      </fieldset>
+
+      <!-- Rodapé / Ações -->
+      <div class="modal-action pt-4 border-t border-base-200">
+        <button type="button" class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
+        <button type="button" class="btn btn-primary" [disabled]="!tipoLancamentoForm().valid() || isLoading()" (click)="onSave()">
+            @if (isLoading()) {
+              <span class="loading loading-spinner loading-xs"></span>
+            }
+            Cadastrar
+          </button>
+      </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="onCancel()">Fechar</button>
   </form>
-</mat-dialog-content>
-
-<mat-dialog-actions align="end">
-  <button mat-button (click)="onCancel()">Cancelar</button>
-  <button mat-raised-button color="primary" [disabled]="form.invalid || isLoading()" (click)="onSave()">
-    @if(isLoading()) {
-    <mat-progress-spinner diameter="20" mode="indeterminate" />
-    } @else {
-    Gravar
-    }
-  </button>
-</mat-dialog-actions>
+</dialog>
