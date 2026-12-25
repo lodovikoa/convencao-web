@@ -1,48 +1,49 @@
 <dialog #modalCadastro class="modal modal-bottom sm:modal-middle">
   <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
     <!-- Cabeçalho do Modal -->
-    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+    <div class="flex justify-between items-center pb-4 mb-5 border-b border-base-200">
       <h3 class="font-bold text-lg text-base-content">Cadastrar Tipo de Lançamento</h3>
       <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="onCancel()">✕</button>
     </div>
 
-    <!-- Nome do tipo de lançamento -->
-    <fieldset class="flex flex-col gap-2 w-full">
-      <legend class="label py-0"> <span class="label-text font-semibold">Tipo de Lançamento</span> </legend>
-      <input type="text"
-              id="cad-dsTipoLancamento"
-              placeholder="Descrição"
-              class="input input-bordered w-full bg-base-100 text-base-content"
-              [formField]="tipoLancamentoForm.dsTipoLancamento"
-              autocomplete="off" />
-      <span class="text-xs text-base-content/60">
-        {{ tipoLancamentoForm.dsTipoLancamento().value().length }}/40 caracteres
-      </span>
+    <div class="flex flex-col gap-4">
+      <!-- Nome do tipo de lançamento -->
+      <fieldset class="flex flex-col gap-1.5 w-full">
+        <legend class="label py-0"> <span class="label-text font-semibold">Tipo de Lançamento</span> </legend>
+        <input type="text"
+                id="cad-dsTipoLancamento"
+                placeholder="Descrição"
+                class="input input-bordered w-full bg-base-100 text-base-content"
+                [formField]="tipoLancamentoForm.dsTipoLancamento"
+                autocomplete="off" />
+        <span class="text-xs text-base-content/60">
+          {{ tipoLancamentoForm.dsTipoLancamento().value().length }}/40 caracteres
+        </span>
 
-      @if (tipoLancamentoForm.dsTipoLancamento().touched() && tipoLancamentoForm.dsTipoLancamento().errors().length > 0) {
-        @for (err of tipoLancamentoForm.dsTipoLancamento().errors(); track err) {
-          <div class="text-error text-xs mt-1"> {{ err.message }} </div>
+        @if (tipoLancamentoForm.dsTipoLancamento().touched() && tipoLancamentoForm.dsTipoLancamento().errors().length > 0) {
+          @for (err of tipoLancamentoForm.dsTipoLancamento().errors(); track err) {
+            <div class="text-error text-xs mt-0.5"> {{ err.message }} </div>
+          }
         }
-      }
-    </fieldset>
+      </fieldset>
 
-    <!-- Valor do tipo de lançamento, de preenchimento opcional -->
-    <fieldset class="flex flex-col gap-2 w-full">
-      <legend class="label py-0"> <span class="label-text font-semibold">Valor</span> </legend>
-      <input type="text"
-              id="cad-vlTipoLancamento"
-              appMoedaBr
-              inputmode="numeric"
-              placeholder="R$ 0,00"
-              class="input input-bordered w-full bg-base-100 text-base-content"
-              [valorInicial]="formModel().vlTipoLancamento"
-              (valorFormatadoChange)="onValorFormatadoChange($event)"
-              (touched)="tipoLancamentoForm.vlTipoLancamento().markAsTouched()"
-              autocomplete="off" />
-    </fieldset>
+      <!-- Valor do tipo de lançamento, de preenchimento opcional -->
+      <fieldset class="flex flex-col gap-1.5 w-full">
+        <legend class="label py-0"> <span class="label-text font-semibold">Valor</span> </legend>
+        <input type="text"
+                id="cad-vlTipoLancamento"
+                appMoedaBr
+                inputmode="numeric"
+                placeholder="R$ 0,00"
+                class="input input-bordered w-full bg-base-100 text-base-content"
+                [valorInicial]="formModel().vlTipoLancamento"
+                (valorFormatadoChange)="onValorFormatadoChange($event)"
+                (touched)="tipoLancamentoForm.vlTipoLancamento().markAsTouched()"
+                autocomplete="off" />
+      </fieldset>
 
-    <!-- Convenção (Combobox obrigatório) -->
-    <fieldset class="flex flex-col gap-1 w-full">
+      <!-- Convenção (Combobox obrigatório) -->
+      <fieldset class="flex flex-col gap-1.5 w-full">
         <legend class="label py-0">
           <label for="cad-convencaoId" class="label-text font-semibold">Convenção *</label>
         </legend>
@@ -61,13 +62,13 @@
 
         @if (tipoLancamentoForm.convencaoId().touched() && tipoLancamentoForm.convencaoId().errors().length > 0) {
           @for (error of tipoLancamentoForm.convencaoId().errors(); track error) {
-            <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            <div class="text-error text-xs mt-0.5">{{ error.message }}</div>
           }
         }
       </fieldset>
 
       <!-- Plano de contas (Combobox obrigatório) -->
-      <fieldset class="flex flex-col gap-1 w-full">
+      <fieldset class="flex flex-col gap-1.5 w-full">
         <legend class="label py-0">
           <label for="cad-planoContasId" class="label-text font-semibold">Conta associada *</label>
         </legend>
@@ -97,7 +98,7 @@
             <option value="" disabled>Selecione uma conta</option>
             @for (conta of planoContas(); track conta.id) {
               <option [value]="conta.id">
-                {{ conta.dsConta }}
+                ({{ conta.tpConta === 'D' ? 'Débito' : conta.tpConta === 'C' ? 'Crédito' : (conta.tpConta ?? '-') }}) - {{ conta.dsConta }}
               </option>
             }
           </select>
@@ -105,21 +106,22 @@
 
         @if (tipoLancamentoForm.planoContasId().touched() && tipoLancamentoForm.planoContasId().errors().length > 0) {
           @for (error of tipoLancamentoForm.planoContasId().errors(); track error) {
-            <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            <div class="text-error text-xs mt-0.5">{{ error.message }}</div>
           }
         }
       </fieldset>
+    </div>
 
-      <!-- Rodapé / Ações -->
-      <div class="modal-action pt-4 border-t border-base-200">
-        <button type="button" class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
-        <button type="button" class="btn btn-primary" [disabled]="!tipoLancamentoForm().valid() || isLoading()" (click)="onSave()">
-            @if (isLoading()) {
-              <span class="loading loading-spinner loading-xs"></span>
-            }
-            Cadastrar
-          </button>
-      </div>
+    <!-- Rodapé / Ações -->
+    <div class="modal-action mt-6 pt-4 border-t border-base-200">
+      <button type="button" class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
+      <button type="button" class="btn btn-primary" [disabled]="!tipoLancamentoForm().valid() || isLoading()" (click)="onSave()">
+        @if (isLoading()) {
+          <span class="loading loading-spinner loading-xs"></span>
+        }
+        Cadastrar
+      </button>
+    </div>
   </div>
   <form method="dialog" class="modal-backdrop">
     <button type="button" (click)="onCancel()">Fechar</button>
