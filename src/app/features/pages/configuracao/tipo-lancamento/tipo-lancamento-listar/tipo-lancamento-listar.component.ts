@@ -7,15 +7,15 @@ import { FiltroTipoLancamentoModel, TipoLancamento } from '@shared/interfaces/co
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada';
-import { TipoLancamentoAlterarComponent } from '../dialog/tipo-lancamento-alterar/tipo-lancamento-alterar.component';
 import { CurrencyPipe } from '@angular/common';
+import { TipoLancamentoDetalharComponent } from '../dialog/tipo-lancamento-detalhar/tipo-lancamento-detalhar.component';
 
 type CampoOrdenacao = 'dsTipoLancamento' | 'vlTipoLancamento' | 'planoContas.dsConta' ;
 type DirecaoOrdenacao = 'asc'| 'desc';
 
 @Component({
   selector: 'app-tipo-lancamento-listar',
-  imports: [SuccessModalComponent, CurrencyPipe, TipoLancamentoCadastrarComponent ],
+  imports: [SuccessModalComponent, CurrencyPipe, TipoLancamentoCadastrarComponent, TipoLancamentoDetalharComponent ],
   templateUrl: './tipo-lancamento-listar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './tipo-lancamento-listar.component.scss',
@@ -26,7 +26,7 @@ export class TipoLancamentoListarComponent {
 
   private readonly tipoLancamentoService = inject(TipoLancamentoService);
   @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: TipoLancamentoCadastrarComponent;
-  // @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: TipoLancamentoDetalharComponent;
+  @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: TipoLancamentoDetalharComponent;
   @ViewChild('successModal') protected readonly successModal!: SuccessModalComponent;
 
   // Estado reativo de ordenação
@@ -64,6 +64,7 @@ export class TipoLancamentoListarComponent {
 
   protected readonly tiposLancamentos = signal<TipoLancamento[]>([]);
   protected paginaAtual = signal<RespostaPaginada<TipoLancamento> | null>(null);
+
   // Computed propriedades para paginacao e controle visual
   protected readonly totalPages    = computed(() => this.paginaAtual()?.pageable.pageTotal ?? 0);
   protected readonly totalElements = computed(() => this.paginaAtual()?.pageable.elementsTotal ?? 0);
@@ -123,9 +124,9 @@ export class TipoLancamentoListarComponent {
   }
 
   protected abrirModalDetalhar(id:number): void {
-    // if(this.dialogDetalhar) {
-    //   this.dialogDetalhar.abrir(id);
-    // }
+    if(this.dialogDetalhar) {
+      this.dialogDetalhar.abrir(id);
+    }
   }
 
   protected onTipoLancamentosCadastrado(nomeTpLancamento: string): void {
@@ -147,7 +148,6 @@ export class TipoLancamentoListarComponent {
   }
 
   protected fecharModalSucesso(): void {
-    this.successModal?.fechar();
     this.mensagemSucessoModal.set('');
   }
 

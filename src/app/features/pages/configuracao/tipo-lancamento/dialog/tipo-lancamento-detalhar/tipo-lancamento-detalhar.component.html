@@ -1,0 +1,223 @@
+<!-- Modal Principal de Detalhes / Edição -->
+<dialog #dialogElement class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
+
+    <!-- Cabeçalho do Modal -->
+    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <div>
+        <h3 class="font-bold text-lg text-base-content">
+          @if (isEditing()) {
+            Alterar Tipo de Lançamento
+          } @else {
+            Detalhar Tipo de Lançamento
+          }
+        </h3>
+        <p class="text-xs text-base-content/70">Visualize ou edite as informações cadastrais.</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="fechar()">✕</button>
+    </div>
+
+    @if (loading() && !tipoContaCompleta()) {
+      <div class="flex justify-center items-center py-16">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
+    } @else {
+      <div class="space-y-4">
+
+        <!-- Nome do tipo de lançamento -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-dsTipoLancamento" class="label-text font-semibold">Tipo Lançamento *</label>
+          </legend>
+          <input
+            type="text"
+            id="det-dsTipoLancamento"
+            placeholder="Nome do tipo de lançamento"
+            class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+            [formField]="tipoLancamentoForm.dsTipoLancamento"
+            autocomplete="off"
+          />
+          @if (isEditing()) {
+            <span class="text-xs text-base-content/60">
+              {{ tipoLancamentoForm.dsTipoLancamento().value().length }}/40 caracteres
+            </span>
+            @if (tipoLancamentoForm.dsTipoLancamento().touched() && tipoLancamentoForm.dsTipoLancamento().errors().length > 0) {
+              @for (error of tipoLancamentoForm.dsTipoLancamento().errors(); track error) {
+                <div class="text-error text-xs mt-1">{{ error.message }}</div>
+              }
+            }
+          }
+        </fieldset>
+
+        <!-- Valor em Real Brasileiro -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-vlTipoLancamento" class="label-text font-semibold">Valor</label>
+          </legend>
+          <input
+            type="text"
+            id="det-vlTipoLancamento"
+            appMoedaBr
+            inputmode="numeric"
+            placeholder="R$ 0,00"
+            class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+            [disabled]="!isEditing() || !temPermissaoEditar()"
+            [valorInicial]="formModel().vlTipoLancamento"
+            (valorFormatadoChange)="onValorFormatadoChange($event)"
+            (touched)="tipoLancamentoForm.vlTipoLancamento().markAsTouched()"
+            autocomplete="off"
+          />
+          @if (isEditing() && tipoLancamentoForm.vlTipoLancamento().touched() && tipoLancamentoForm.vlTipoLancamento().errors().length > 0) {
+            @for (error of tipoLancamentoForm.vlTipoLancamento().errors(); track error) {
+              <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
+          }
+        </fieldset>
+
+        <!-- Convenção (Combobox obrigatório) -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-convencaoId" class="label-text font-semibold">Convenção *</label>
+          </legend>
+          <select
+            id="det-convencaoId"
+            class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+            [formField]="tipoLancamentoForm.convencaoId"
+            (change)="onConvencaoChange()"
+          >
+            <option value="" disabled>Selecione uma convenção</option>
+            @for (convencao of convencaos(); track convencao.id) {
+              <option [value]="convencao.id">
+                {{ convencao.dsReduzido ?? convencao.dsConvencao ?? convencao.id }}
+              </option>
+            }
+          </select>
+          @if (isEditing() && tipoLancamentoForm.convencaoId().touched() && tipoLancamentoForm.convencaoId().errors().length > 0) {
+            @for (error of tipoLancamentoForm.convencaoId().errors(); track error) {
+              <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
+          }
+        </fieldset>
+
+        <!-- Conta Associada (dependente da Convenção selecionada) -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-planoContasId" class="label-text font-semibold">Conta associada *</label>
+          </legend>
+
+          @if (!formModel().convencaoId) {
+            <select
+              id="det-planoContasId"
+              class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200/60 disabled:text-base-content/50"
+              disabled
+            >
+              <option value="" disabled selected>Selecione uma convenção...</option>
+            </select>
+          } @else if (isLoadingContas()) {
+            <select
+              id="det-planoContasId"
+              class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200/60 disabled:text-base-content/50"
+              disabled
+            >
+              <option value="" disabled selected>Carregando contas...</option>
+            </select>
+          } @else if (planoContas().length === 0) {
+            <select
+              id="det-planoContasId"
+              class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200/60 disabled:text-base-content/50"
+              disabled
+            >
+              <option value="" disabled selected>Nenhuma conta encontrada para esta convenção</option>
+            </select>
+          } @else {
+            <select
+              id="det-planoContasId"
+              class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+              [formField]="tipoLancamentoForm.planoContasId"
+            >
+              <option value="" disabled>Selecione uma conta</option>
+              @for (conta of planoContas(); track conta.id) {
+                <option [value]="conta.id">
+                  ({{ conta.tpConta === 'D' ? 'Débito' : conta.tpConta === 'C' ? 'Crédito' : (conta.tpConta ?? '-') }}) - {{ conta.dsConta }}
+                </option>
+              }
+            </select>
+          }
+
+          @if (isEditing() && tipoLancamentoForm.planoContasId().touched() && tipoLancamentoForm.planoContasId().errors().length > 0) {
+            @for (error of tipoLancamentoForm.planoContasId().errors(); track error) {
+              <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
+          }
+        </fieldset>
+
+      </div>
+    }
+
+    <!-- Rodapé de Ações -->
+    <div class="modal-action justify-between items-center mt-6 pt-4 border-t border-base-200">
+      <div>
+        @if (!isEditing() && temPermissaoExcluir()) {
+          <button
+            type="button"
+            class="btn btn-error btn-outline btn-sm"
+            (click)="abrirModalConfirmarExclusao()"
+            [disabled]="loading()">
+            Excluir
+          </button>
+        }
+      </div>
+
+      <div class="flex items-center gap-2">
+        @if (!isEditing()) {
+          @if (temPermissaoEditar()) {
+            <button type="button" class="btn btn-primary btn-sm" (click)="ativarEdicao()">
+              Editar
+            </button>
+          }
+          <button type="button" class="btn btn-ghost btn-sm" (click)="fechar()">
+            Fechar
+          </button>
+        } @else {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="cancelarEdicao()">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            (click)="salvarAlteracoes()"
+            [disabled]="loading() || tipoLancamentoForm().invalid()">
+            Salvar
+          </button>
+        }
+      </div>
+    </div>
+
+  </div>
+</dialog>
+
+<!-- Modal DaisyUI de Confirmação de Exclusão -->
+<dialog #confirmDialogElement class="modal modal-middle">
+  <div class="modal-box bg-base-100 text-base-content shadow-2xl border border-base-200">
+    <h3 class="font-bold text-lg text-error">Confirmar Exclusão</h3>
+    <p class="py-4 text-sm text-base-content/80">
+      Tem certeza de que deseja excluir o Tipo de Lançamento <strong class="text-base-content">"{{ tipoContaCompleta()?.dsTipoLancamento }}"</strong>?
+    </p>
+    <div class="modal-action justify-end gap-2">
+      <button type="button" class="btn btn-ghost btn-sm" (click)="fecharModalConfirmarExclusao()">Cancelar</button>
+      <button
+        type="button"
+        class="btn btn-error btn-sm px-4"
+        (click)="confirmarExclusao()"
+        [disabled]="loading()">
+        @if (loading()) {
+          <span class="loading loading-spinner loading-xs"></span>
+        }
+        Excluir
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="fecharModalConfirmarExclusao()">fechar</button>
+  </form>
+</dialog>

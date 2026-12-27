@@ -36,8 +36,8 @@ export class TipoLancamentoService {
     return this.http.get<RespostaPaginada<TipoLancamento>>(`${this.API_URL}/listarPage`, { params });
   }
 
-  buscarPorId(id: number) {
-    return this.http.get(`${this.API_URL}/${id}`);
+  buscarPorId(id: number):Observable<TipoLancamento> {
+    return this.http.get<TipoLancamento>(`${this.API_URL}/${id}`);
   }
 
   cadastrar(entity: Partial<TipoLancamento>): Observable<TipoLancamento> {

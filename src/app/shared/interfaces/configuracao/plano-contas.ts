@@ -41,3 +41,10 @@ export interface PlanoContasDetalheFormModel {
 }
 
 export type TipoConta = 'D' | 'C';
+
+export interface PlanoContasResumo {
+  id: number;
+  cdConta: number;
+  dsConta: string;
+  tpConta: string;
+}

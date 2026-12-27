@@ -167,7 +167,7 @@
 <app-tipo-lancamento-cadastrar #dialogCadastrar (salvo)="onTipoLancamentosCadastrado($event)" />
 
 <!-- Componente Dialog de Detalhamento / Edição -->
-<!-- <app-tipo-lancamento-detalhar #dialogDetalhar (atualizado)="onTipoLancamentoAtualizado($event)" (excluido)="onTipoLancamentoExcluido($event)"/> -->
+<app-tipo-lancamento-detalhar #dialogDetalhar (atualizado)="onTipoLancamentoAtualizado($event)" (excluido)="onTipoLancamentoExcluido($event)"/>
 
 <!-- Componente Reutilizável de Sucesso -->
 <app-success-modal #successModal [mensagem]="mensagemSucessoModal()" (fechado)="fecharModalSucesso()" />

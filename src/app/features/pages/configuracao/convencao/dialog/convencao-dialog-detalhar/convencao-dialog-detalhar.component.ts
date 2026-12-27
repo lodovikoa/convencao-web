@@ -294,7 +294,6 @@ export class ConvencaoDialogDetalharComponent {
       next: (convencao) => {
         this.convencaoCompleta.set(convencao);
         this.isLoading.set(false);
-        console.log('Convencao carregada:', convencao);
       },
       error: (err) => {
         console.error('Erro ao carregar convenção: ', err);

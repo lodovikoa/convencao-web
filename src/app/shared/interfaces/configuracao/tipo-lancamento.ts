@@ -1,5 +1,6 @@
 import { ConvencaoResumo } from "./convencao-resumo";
-import { PlanoContasResumo } from "./plano-contas-resumo";
+import { PlanoContasResumo } from "./plano-contas";
+
 
 export interface TipoLancamento {
   id: number;
@@ -30,4 +31,12 @@ export interface TipoLancamentoCadastroPayload {
   vlTipoLancamento: number | null,
   planoContasId: number | null,
   convencaoId: number | null,
+}
+
+export interface TipoLancamentoDetalheFormModel {
+
+  dsTipoLancamento: string;
+  vlTipoLancamento: string;
+  planoContasId: string;
+  convencaoId: string;
 }
