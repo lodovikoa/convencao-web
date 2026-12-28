@@ -1,6 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { Regiao } from '@shared/interfaces/configuracao/regiao';
+import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada';
 import { Observable } from 'rxjs';
 
 @Service()
@@ -11,6 +12,20 @@ export class RegiaoService {
 
   listar(): Observable<Regiao[]> {
     return this.http.get<Regiao[]>(this.API_URL);
+  }
+
+  listarPaginado(page: number = 0, size: number = 10, dsRegiao?: string, sort?: string): Observable<RespostaPaginada<Regiao>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+
+    if(sort && sort.trim() !== '') {
+      params = params.set('sort', sort.trim());
+    }
+
+    if(dsRegiao && dsRegiao.trim() != '') {
+      params = params.set('dsRegiao', dsRegiao.trim());
+    }
+
+    return this.http.get<RespostaPaginada<Regiao>>(`${this.API_URL}/listarPage`, { params });
   }
 
   buscarPorId(id: number) {

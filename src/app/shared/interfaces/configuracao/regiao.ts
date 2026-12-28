@@ -5,3 +5,7 @@ export interface Regiao {
   dsRegiao: string;
   convencao: ConvencaoResumo;
 }
+
+export interface FiltroRegiaoModel {
+  dsRegiao: string,
+}
