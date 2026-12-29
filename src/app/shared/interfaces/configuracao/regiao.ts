@@ -9,3 +9,13 @@ export interface Regiao {
 export interface FiltroRegiaoModel {
   dsRegiao: string,
 }
+
+export interface RegiaoCadastroModel {
+  dsRegiao: string,
+  convencaoId: string;
+}
+
+export interface RegiaoCadastroPayload {
+  dsRegiao: string;
+  convencaoId: number | null;
+}

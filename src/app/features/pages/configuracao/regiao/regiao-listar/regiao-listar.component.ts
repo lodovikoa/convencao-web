@@ -13,7 +13,7 @@ type DirecaoOrdenacao = 'asc' | 'desc';
 
 @Component({
   selector: 'app-regiao-listar',
-  imports: [ SuccessModalComponent  ],
+  imports: [ SuccessModalComponent, RegiaoCadastrarComponent  ],
   templateUrl: './regiao-listar.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './regiao-listar.component.scss',
@@ -100,7 +100,7 @@ export class RegiaoListarComponent {
 
   protected abrirModalCadastrar(): void {
     if(this.dialogCadastrar) {
-     // this.dialogCadastrar.abrir();
+      this.dialogCadastrar.abrir();
     }
   }
 

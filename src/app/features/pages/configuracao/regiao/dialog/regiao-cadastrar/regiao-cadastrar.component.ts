@@ -1,67 +1,106 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSelectModule } from '@angular/material/select';
+import { Component, ChangeDetectionStrategy, inject, DestroyRef, ViewChild, ElementRef, output, signal, OnInit } from '@angular/core';
+import { form, FormField, maxLength, required } from '@angular/forms/signals';
 import { Convencao } from '@shared/interfaces/configuracao/convencao';
-import { Regiao } from '@shared/interfaces/configuracao/regiao';
+import { RegiaoCadastroModel, RegiaoCadastroPayload } from '@shared/interfaces/configuracao/regiao';
 import { ConvencaoService } from '@shared/services/configuracao/convencao.service';
 import { RegiaoService } from '@shared/services/configuracao/regiao.service';
 
 @Component({
   selector: 'app-regiao-cadastrar',
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatButtonModule,
-    MatProgressSpinnerModule
-  ],
+  imports: [ FormField ],
   templateUrl: './regiao-cadastrar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './regiao-cadastrar.component.scss',
 })
-export class RegiaoCadastrarComponent {
-  private readonly fb = inject(FormBuilder);
-  private readonly dialogRef = inject(MatDialogRef<RegiaoCadastrarComponent>);
+export class RegiaoCadastrarComponent implements OnInit {
+
+  private readonly regiaoService = inject(RegiaoService);
   private readonly convencaoService = inject(ConvencaoService);
-  private readonly service = inject(RegiaoService);
 
-  isLoading = signal(false);
+  @ViewChild('modalCadastro') private readonly modalCadastroRef!: ElementRef<HTMLDialogElement>;
 
-  convencaos = toSignal(this.convencaoService.listarConvencao(), { initialValue: [] as Convencao[] });
+  //Output emitindo o nome da Região cadastrado com sucesso.
+  protected readonly salvo = output<string>();
 
-  form: FormGroup = this.fb.group({
-    dsRegiao: ['', [Validators.required, Validators.maxLength(50)]],
-    convencaoId: [null, [Validators.required]]
+  //Lista de Convenção para combobox
+  protected readonly convencaos = signal<Convencao[]>([]);
+  protected readonly isLoading = signal<boolean>(false);
+
+  //Modelo do formulário
+  protected readonly formModel = signal<RegiaoCadastroModel>({
+    dsRegiao: '',
+    convencaoId: '',
   });
 
-  onSave() {
-    if (!this.form.valid) {
-      return;
-    }
+  //Definição do formulário com Signal Forms e validações via schema
+  protected readonly regiaoForm = form(this.formModel, schema =>{
+    required(schema.dsRegiao, { message: 'Região é de preenchimento obrigatório.' });
+    maxLength(schema.dsRegiao, 50, { message: 'Região deve ter no máximo 50 caracteres' });
+    required(schema.convencaoId, { message: 'Convenção é obrigatória' });
+  });
 
-    this.isLoading.set(true);
-    this.service.cadastrar(this.form.value as Regiao).subscribe({
-      next: () => {
-        this.isLoading.set(false);
-        this.dialogRef.close(true);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      }
+  public ngOnInit(): void {
+    this.carregarConvencaos();
+  }
+
+  private carregarConvencaos(): void {
+    this.convencaoService.listarConvencao().subscribe({
+      next: (lista) => this.convencaos.set(lista),
+      error: (err) => console.error('Erro ao carregar convenção para combobox: ', err),
     });
   }
 
-  onCancel() {
-    this.dialogRef.close(null);
+  public abrir(): void {
+    this.resetForm();
+    if(this.modalCadastroRef?.nativeElement) {
+      this.modalCadastroRef.nativeElement.showModal();
+    }
   }
+
+  public fechar(): void {
+    if(this.modalCadastroRef?.nativeElement) {
+      this.modalCadastroRef.nativeElement.close();
+    }
+  }
+
+  protected onSave(): void {
+    if(this.regiaoForm().invalid()) return;
+
+    this.isLoading.set(true);
+    const dadosFormulario = this.formModel();
+    const nomeRegiao = dadosFormulario.dsRegiao.trim();
+    const convencaoIdNumero = dadosFormulario.convencaoId !== '' ? Number(dadosFormulario.convencaoId) : null;
+
+    const payload: RegiaoCadastroPayload = {
+      dsRegiao: nomeRegiao,
+      convencaoId: convencaoIdNumero,
+    };
+
+    this.regiaoService.cadastrar(payload as any).subscribe({
+      next: () => {
+        this.isLoading.set(false);
+        this.resetForm();
+        this.salvo.emit(nomeRegiao);
+        this.fechar();
+      },
+      error: (err) => {
+        console.log('Erro ao cadastrar Região: ', err);
+        this.isLoading.set(false);
+      },
+    });
+  }
+
+  protected onCancel(): void {
+    this.resetForm();
+    this.fechar();
+  }
+
+  private resetForm(): void {
+    this.formModel.set({
+      dsRegiao: '',
+      convencaoId: '',
+    });
+    this.regiaoForm().reset();
+  }
+
 }
