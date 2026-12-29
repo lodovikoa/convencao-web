@@ -97,10 +97,7 @@ export class CidadeDialogDetalharComponent {
         this.estadosList.set(ordenados);
         this.carregarDados(id);
       },
-      error: (err) => {
-        console.error('Erro ao carregar estados:', err);
-        this.loading.set(false);
-      }
+      error: () =>  this.loading.set(false),
     });
   }
 
@@ -110,10 +107,7 @@ export class CidadeDialogDetalharComponent {
         this.cidadeCompleta.set(cidade);
         this.loading.set(false);
       },
-      error: (err) => {
-        console.error('Erro ao buscar dados da cidade:', err);
-        this.loading.set(false);
-      }
+      error: () => this.loading.set(false),
     });
   }
 
@@ -174,10 +168,7 @@ export class CidadeDialogDetalharComponent {
         this.atualizado.emit(nomeCidade);
         this.fechar();
       },
-      error: (err) => {
-        console.error('Erro ao atualizar cidade:', err);
-        this.loading.set(false);
-      }
+      error: (err) => this.loading.set(false),
     });
   }
 
@@ -203,10 +194,7 @@ export class CidadeDialogDetalharComponent {
         this.excluido.emit(nome);
         this.fechar();
       },
-      error: (err) => {
-        console.error('Erro ao excluir cidade:', err);
-        this.loading.set(false);
-      }
+      error: (err) => this.loading.set(false),
     });
   }
 

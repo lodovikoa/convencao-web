@@ -94,10 +94,7 @@ export class CidadeComponent {
         this.paginaAtual.set(response);
         this.loading.set(false);
       },
-      error: (err) => {
-        console.error('Erro ao carregar cidades:', err);
-        this.loading.set(false);
-      }
+      error: () => this.loading.set(false),
     });
   }
 

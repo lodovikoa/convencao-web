@@ -89,7 +89,7 @@ export class TipoLancamentoDetalharComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (lista) => this.convencaos.set(lista),
-        error: (err) => console.error('Erro ao carregar convenções para alimentar combobox:', err),
+        error: () => {},
       });
   }
 
@@ -102,10 +102,7 @@ export class TipoLancamentoDetalharComponent implements OnInit {
       )
       .subscribe({
         next: (lista) => this.planoContas.set(lista),
-        error: (err) => {
-          console.error('Erro ao carregar Plano de Contas por Convenção:', err);
-          this.planoContas.set([]);
-        },
+        error: () => this.planoContas.set([]),
       });
   }
 
@@ -154,10 +151,7 @@ export class TipoLancamentoDetalharComponent implements OnInit {
         }
         this.loading.set(false);
       },
-      error: (err) => {
-        console.error('Erro ao buscar dados do Tipo de Lançamento:', err);
-        this.loading.set(false);
-      },
+      error: () => this.loading.set(false),
     });
   }
 
@@ -208,10 +202,7 @@ export class TipoLancamentoDetalharComponent implements OnInit {
 
     this.tipoLancamentoService.editar(payload as any).subscribe({
       next: () => this.finalizarOperacao(this.atualizado, nomeTipoLanc),
-      error: (err) => {
-        console.error('Erro ao atualizar Tipo de Lançamento:', err);
-        this.loading.set(false);
-      },
+      error: () => this.loading.set(false),
     });
   }
 
@@ -241,10 +232,7 @@ export class TipoLancamentoDetalharComponent implements OnInit {
 
     this.tipoLancamentoService.excluir(id).subscribe({
       next: () => this.finalizarOperacao(this.excluido, nome),
-      error: (err) => {
-        console.error('Erro ao excluir Tipo de Lançamento:', err);
-        this.loading.set(false);
-      },
+      error: () => this.loading.set(false),
     });
   }
 

@@ -31,9 +31,7 @@ export class LoginFacadeService {
       next: (retorno) => {
         this.getDecodedToken(retorno.access_token);
       },
-      error: (erros) => {
-        console.log('Ocorreu erros: ', erros);
-      },
+      error: () => {},
     });
 
     return tokenTemp.pipe(this.createUserSession());

@@ -67,9 +67,7 @@ export class CidadeDialogCadastrarComponent implements OnInit {
         const estadosOrdenados = lista.sort((a, b) => a.dsNome.localeCompare(b.dsNome));
         this.estados.set(estadosOrdenados);
       },
-      error: (err) => {
-        console.error('Erro ao carregar estados para o combobox:', err);
-      }
+      error: () => {},
     });
   }
 
@@ -108,10 +106,7 @@ export class CidadeDialogCadastrarComponent implements OnInit {
           this.salvo.emit(nomeCidade);
           this.fechar();
         },
-        error: (err) => {
-          console.error('Erro ao cadastrar nova cidade:', err);
-          this.isLoading.set(false);
-        }
+        error: (err) =>  this.isLoading.set(false),
       });
     }
   }

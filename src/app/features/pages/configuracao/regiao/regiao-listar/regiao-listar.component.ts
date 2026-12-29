@@ -79,10 +79,7 @@ export class RegiaoListarComponent {
         this.paginaAtual.set(response);
         this.loading.set(false);
       },
-      error: (err) => {
-        console.log('Erro ao carregar Regiões: ', err);
-        this.loading.set(false);
-      }
+      error: () => this.loading.set(false),
     });
   }
 

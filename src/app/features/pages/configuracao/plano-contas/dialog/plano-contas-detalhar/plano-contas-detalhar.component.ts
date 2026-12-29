@@ -73,7 +73,7 @@ export class PlanoContasDetalharComponent implements OnInit {
   private carregarConvencoes(): void {
     this.convencaoService.listarConvencao().subscribe({
       next: (lista) => this.convencaos.set(lista),
-      error: (err) => console.error('Erro ao carregar convenções: ', err),
+      error: () => {},
     });
   }
 
@@ -110,10 +110,7 @@ export class PlanoContasDetalharComponent implements OnInit {
         this.formModel.set(this.mapearContaParaForm(conta));
         this.loading.set(false);
       },
-      error: (err) => {
-        console.error('Erro ao buscar dados do Plano de Contas: ', err);
-        this.loading.set(false);
-      },
+      error: () =>  this.loading.set(false),
     });
   }
 
@@ -154,10 +151,7 @@ export class PlanoContasDetalharComponent implements OnInit {
       next: () => {
         this.finalizarOperacao(this.atualizado, nomeConta);
       },
-      error: (err) => {
-        console.error('Erro ao atualizar Plano de Contas: ', err);
-        this.loading.set(false);
-      },
+      error: () =>  this.loading.set(false),
     });
   }
 
@@ -183,10 +177,7 @@ export class PlanoContasDetalharComponent implements OnInit {
       next: () => {
         this.finalizarOperacao(this.excluido, nome);
       },
-      error: (err) => {
-        console.error('Erro ao excluir Plano de Contas: ', err);
-        this.loading.set(false);
-      },
+      error: () =>  this.loading.set(false),
     });
   }
 

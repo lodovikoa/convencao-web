@@ -93,10 +93,7 @@ export class TipoLancamentoListarComponent {
         this.paginaAtual.set(response);
         this.loading.set(false);
       },
-      error: (err) => {
-        console.error('Erro ao carregar Tipos de Lançamento: ', err);
-        this.loading.set(false);
-      }
+      error: () => this.loading.set(false),
     });
   }
 

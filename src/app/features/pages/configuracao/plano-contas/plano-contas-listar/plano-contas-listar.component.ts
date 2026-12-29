@@ -93,10 +93,7 @@ export class PlanoContasListarComponent {
         this.paginaAtual.set(response);
         this.loading.set(false);
       },
-      error: (err) => {
-        console.error('Erro ao carregar Plano de Contas: ', err);
-        this.loading.set(false);
-      }
+      error: () => this.loading.set(false),
     });
   }
 

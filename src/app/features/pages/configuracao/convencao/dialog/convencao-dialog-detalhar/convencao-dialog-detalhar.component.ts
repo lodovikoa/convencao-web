@@ -281,10 +281,7 @@ export class ConvencaoDialogDetalharComponent {
         this.estadosList.set(ordenados);
         this.carregarDados(id);
       },
-      error: (err) => {
-        console.error('Erro ao carregar estados: ', err);
-        this.carregarDados(id);
-      },
+      error: () =>  this.carregarDados(id),
     });
   }
 
@@ -295,10 +292,7 @@ export class ConvencaoDialogDetalharComponent {
         this.convencaoCompleta.set(convencao);
         this.isLoading.set(false);
       },
-      error: (err) => {
-        console.error('Erro ao carregar convenção: ', err);
-        this.isLoading.set(false);
-      },
+      error: () => this.isLoading.set(false),
     });
   }
 
@@ -356,10 +350,7 @@ export class ConvencaoDialogDetalharComponent {
         this.atualizado.emit(nomeConvencao);
         this.fechar();
       },
-      error: (err) => {
-        console.error('Erro ao atualizar convenção: ', err);
-        this.isLoading.set(false);
-      },
+      error: (err) => this.isLoading.set(false),
     });
   }
 
@@ -387,10 +378,7 @@ export class ConvencaoDialogDetalharComponent {
         this.excluido.emit(nome);
         this.fechar();
       },
-      error: (err) => {
-        console.error('Erro ao excluir convenção: ', err);
-        this.isLoading.set(false);
-      },
+      error: (err) =>  this.isLoading.set(false),
     });
   }
 

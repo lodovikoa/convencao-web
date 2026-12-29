@@ -66,7 +66,6 @@ export class CidadeService {
 
   // Edita uma cidade existente
   editarCidade(cidade: Cidade): Observable<Cidade> {
-    console.log('Editando cidade:', cidade);
     const url = `${this.API_URL}/${cidade.id}`;
     return this.http.put<Cidade>(url, cidade);
   }
@@ -78,7 +77,6 @@ export class CidadeService {
 
   // Cadastra uma nova cidade
   cadastrarCidade(cidade: Partial<Cidade>): Observable<Cidade> {
-    console.log('Cadastrando cidade:', cidade);
     return this.http.post<Cidade>(this.API_URL, cidade);
   }
 

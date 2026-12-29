@@ -85,10 +85,7 @@ export class ProfissaoDetalharComponent {
         this.formModel.set(this.mapearProfissaoParaForm(profissao));
         this.loading.set(false);
       },
-      error: (err) => {
-        console.error('Erro ao buscar dados da profissão: ', err);
-        this.loading.set(false);
-      }
+      error: () => this.loading.set(false),
     });
   }
 
@@ -125,10 +122,7 @@ export class ProfissaoDetalharComponent {
       next: () => {
         this.finalizarOperacao(this.atualizado, nomeProfissao);
       },
-      error: (err) => {
-        console.error('Erro ao atualizar profissão:', err);
-        this.loading.set(false);
-      }
+      error: () => this.loading.set(false),
     });
   }
 
@@ -152,10 +146,7 @@ export class ProfissaoDetalharComponent {
       next: () => {
         this.finalizarOperacao(this.excluido, nome);
       },
-      error: (err) => {
-        console.error('Erro ao excluir profissão: ', err);
-        this.loading.set(false);
-      }
+      error: () => this.loading.set(false),
     });
   }
 

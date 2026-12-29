@@ -10,23 +10,30 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((erro: HttpErrorResponse) => {
       let mensagemResumo = 'Ocorreu um erro inesperado na requisição.';
+      const retornoErro = erro.error as RetornoErro | null;
 
-      if(erro.error) {
-        const err = erro.error as RetornoErro;
-        if(err.dsMensUsuario || err.dsTitulo) {
+      if(retornoErro) {
+        if(retornoErro.dsMensUsuario || retornoErro.dsTitulo) {
            mensagemResumo = `OPERAÇÃO NÃO REALIZADA:\n` +
-              (err.cdStatus ? `Código: ${err.cdStatus}\n `: '') +
-              (err.dsTitulo ? `${err.dsTitulo}\n`: '') +
-              (err.dsMensUsuario ? `${err.dsMensUsuario}` : '') ;
+              (retornoErro.cdStatus ? `Código: ${retornoErro.cdStatus}\n `: '') +
+              (retornoErro.dsTitulo ? `${retornoErro.dsTitulo}\n`: '') +
+              (retornoErro.dsMensUsuario ? `${retornoErro.dsMensUsuario}` : '') ;
         } else if(erro.message) {
           mensagemResumo = erro.message;
         }
+      } else if (erro.message) {
+        mensagemResumo = erro.message;
       }
+
+      console.error('[HTTP Error]', {
+        Status: retornoErro?.cdStatus,
+        Titulo: retornoErro?.dsTitulo,
+      });
 
       // Dispara o modal globalmente de forma reativa
       errorModalService.mostrarErro(mensagemResumo);
 
       return throwError(() => erro);
-    })
+    }),
   );
 };

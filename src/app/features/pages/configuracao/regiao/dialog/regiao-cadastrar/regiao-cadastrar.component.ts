@@ -46,7 +46,7 @@ export class RegiaoCadastrarComponent implements OnInit {
   private carregarConvencaos(): void {
     this.convencaoService.listarConvencao().subscribe({
       next: (lista) => this.convencaos.set(lista),
-      error: (err) => console.error('Erro ao carregar convenção para combobox: ', err),
+      error: () => {},
     });
   }
 
@@ -83,10 +83,7 @@ export class RegiaoCadastrarComponent implements OnInit {
         this.salvo.emit(nomeRegiao);
         this.fechar();
       },
-      error: (err) => {
-        console.log('Erro ao cadastrar Região: ', err);
-        this.isLoading.set(false);
-      },
+      error: () => this.isLoading.set(false),
     });
   }
 

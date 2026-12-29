@@ -82,9 +82,7 @@ export class TipoLancamentoCadastrarComponent {
         next: (lista)=> {
           this.convencaos.set(lista);
         },
-        error: (err) => {
-          console.error('Erro ao carregar convenção para combobox: ', err);
-        }
+        error: () => {},
       });
   }
 
@@ -99,10 +97,7 @@ export class TipoLancamentoCadastrarComponent {
         next: (lista) => {
           this.planoContas.set(lista);
         },
-        error: (err) => {
-          console.error('Erro ao carregar Plano de Contas por Convenção: ', err);
-          this.planoContas.set([]);
-        }
+        error: () => this.planoContas.set([]),
       });
   }
 
@@ -146,10 +141,7 @@ export class TipoLancamentoCadastrarComponent {
         this.salvo.emit(nomeTipoLancamento);
         this.fechar();
       },
-      error: (err) => {
-        console.error('Erro ao cadastrar Tipo de Lançamento: ', err);
-        this.isLoading.set(false);
-      }
+      error: () => this.isLoading.set(false),
     });
   }
 
