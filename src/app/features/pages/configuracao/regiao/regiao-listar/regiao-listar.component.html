@@ -120,7 +120,7 @@
 <app-regiao-cadastrar #dialogCadastrar (salvo)="onRegiaoCadastrada($event)" />
 
 <!-- Componente Dialog de Detalhamento / Edição -->
-<!-- <app-regiao-detalhar #dialogDetalhar (atualizado)="onTipoLancamentoAtualizado($event)" (excluido)="onTipoLancamentoExcluido($event)"/> -->
+<app-regiao-detalhar #dialogDetalhar (atualizado)="onRegiaoAtualizada($event)" (excluido)="onRegiaoExcluida($event)"/>
 
 <!-- Componente Reutilizável de Sucesso -->
 <app-success-modal #successModal [mensagem]="mensagemSucessoModal()" (fechado)="fecharModalSucesso()" />

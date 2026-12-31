@@ -7,13 +7,14 @@ import { FiltroRegiaoModel, Regiao } from '../../../../../shared/interfaces/conf
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { RespostaPaginada } from '@shared/interfaces/utilitarios/resposta-paginada';
+import { RegiaoDetalharComponent } from '../dialog/regiao-detalhar/regiao-detalhar.component';
 
 type CampoOrdenacao = 'dsRegiao';
 type DirecaoOrdenacao = 'asc' | 'desc';
 
 @Component({
   selector: 'app-regiao-listar',
-  imports: [ SuccessModalComponent, RegiaoCadastrarComponent  ],
+  imports: [ SuccessModalComponent, RegiaoCadastrarComponent, RegiaoDetalharComponent  ],
   templateUrl: './regiao-listar.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './regiao-listar.component.scss',
@@ -25,7 +26,7 @@ export class RegiaoListarComponent {
 
   private readonly regiaoService = inject(RegiaoService);
   @ViewChild('dialogCadastrar') protected readonly dialogCadastrar!: RegiaoCadastrarComponent;
- // @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: RegiaoDetalharComponent;
+  @ViewChild('dialogDetalhar') protected readonly dialogDetalhar!: RegiaoDetalharComponent;
   @ViewChild('successModal') protected readonly successModal!: SuccessModalComponent;
 
   //Estado de Ordenaçao
@@ -54,7 +55,7 @@ export class RegiaoListarComponent {
   protected readonly regioes = signal<Regiao[]>([]);
   protected readonly paginaAtual = signal<RespostaPaginada<Regiao> | null>(null);
 
-    // Computed propriedades para paginacao e controle visual
+  // Computed propriedades para paginacao e controle visual
   protected readonly totalPages    = computed(() => this.paginaAtual()?.pageable.pageTotal ?? 0);
   protected readonly totalElements = computed(() => this.paginaAtual()?.pageable.elementsTotal ?? 0);
   protected readonly isFirst       = computed(() => this.paginaAtual()?.pageable.pageFirst ?? true);
@@ -102,9 +103,9 @@ export class RegiaoListarComponent {
   }
 
   protected abrirModalDetalhar(id: number): void {
-    // if(this.dialogDetalhar) {
-    //   this.dialogDetalhar.abrir(id);
-    // }
+    if(this.dialogDetalhar) {
+      this.dialogDetalhar.abrir(id);
+    }
   }
 
   protected onRegiaoCadastrada(nomeRegiao: string): void {

@@ -28,8 +28,8 @@ export class RegiaoService {
     return this.http.get<RespostaPaginada<Regiao>>(`${this.API_URL}/listarPage`, { params });
   }
 
-  buscarPorId(id: number) {
-    return this.http.get(`${this.API_URL}/${id}`);
+  buscarPorId(id: number): Observable<Regiao> {
+    return this.http.get<Regiao>(`${this.API_URL}/${id}`);
   }
 
   cadastrar(entity: Partial<Regiao>): Observable<Regiao> {

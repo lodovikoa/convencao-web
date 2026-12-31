@@ -1,0 +1,130 @@
+<!-- Modal Principal de Detalhes / Edição -->
+<dialog #dialogElement class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
+
+    <!-- Cabeçalho do Modal -->
+     <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <div>
+        <h3 class="font-bold text-lg text-base-content">
+          @if (isEditing()) {
+            Alterar Região
+          } @else {
+            Detalhar Região
+          }
+        </h3>
+        <p class="text-xs text-base-content/70">Visualize ou edite as informações cadastrais.</p>
+      </div>
+        <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="fechar()">✕</button>
+     </div>
+
+     @if (loading() && !regiaoCompleta()) {
+      <div class="flex justify-center items-center py-16">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
+     } @else {
+      <div class="space-y-4">
+
+        <!-- Nome da região -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-dsRegiao" class="label-text font-semibold">Região *</label>
+          </legend>
+          <input type="text"
+                  id="det-dsRegiao"
+                  placeholder="Nome da Região"
+                  class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+                  [formField]="regiaoForm.dsRegiao"
+                  autocomplete="off" />
+          @if (isEditing()) {
+            <span class="text-xs text-base-content/60">
+              {{ regiaoForm.dsRegiao().value().length }}/100 caracteres
+            </span>
+            @if (regiaoForm.dsRegiao().touched() && regiaoForm.dsRegiao().errors().length > 0) {
+              @for (err of regiaoForm.dsRegiao().errors(); track err) {
+                <div class="text-error text-xs mt-1"> {{ err.message }} </div>
+              }
+            }
+           }
+        </fieldset>
+
+        <!-- Convenção -->
+         <fieldset class="flex flex-col gap-1 w-full">
+            <legend class="label py-0">
+              <label for="det-convencaoId" class="label-text font-semibold">Convenção *</label>
+            </legend>
+
+            <select id="det-convencaoId"
+                    class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+                    [formField]="regiaoForm.convencaoId" >
+              <option value="" disabled>Selecione uma convenção</option>
+              @for (convencao of convencaos(); track convencao.id) {
+                <option [value]="convencao.id">
+                  {{ convencao.dsReduzido ?? convencao.dsConvencao ?? convencao.id }}
+                </option>
+              }
+            </select>
+            @if (isEditing() && regiaoForm.convencaoId().touched() && regiaoForm.convencaoId().errors().length > 0) {
+            @for (error of regiaoForm.convencaoId().errors(); track error) {
+              <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
+          }
+         </fieldset>
+
+        <!-- Rodapé / Ações -->
+        <div class="modal-action mt-6 pt-4 border-t border-base-200 flex justify-between items-center">
+          <div>
+            @if (!isEditing() && temPermissaoExcluir()) {
+              <button type="button" class="btn btn-outline btn-error btn-sm" (click)="abrirModalConfirmarExclusao()" [disabled]="loading()">
+                Excluir Região
+              </button>
+            }
+          </div>
+
+          <div class="flex gap-2">
+            @if (!isEditing()) {
+              @if (temPermissaoEditar()) {
+                <button type="button" class="btn btn-outline btn-primary" (click)="ativarEdicao()" >Editar dados</button>
+              }
+              <button type="button" class="btn" (click)="fechar()">Fechar</button>
+            } @else {
+              <button type="button" class="btn btn-ghost" (click)="cancelarEdicao()">Cancelar</button>
+              <button type="button" class="btn btn-primary"
+                      [disabled]="!regiaoForm().valid() || loading()"
+                      (click)="salvarAlteracoes()" >
+                @if (loading()) {
+                  <span class="loading loading-spinner loading-sm"></span>
+                }
+                Salvar Alterações
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+     }
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="fechar()">fechar</button>
+  </form>
+</dialog>
+
+<!-- Modal DaisyUI de Confirmação de Exclusão -->
+<dialog #confirmDialogElement class="modal modal-middle">
+  <div class="modal-box bg-base-100 text-base-content shadow-2xl border border-base-200">
+    <h3 class="font-bold text-lg text-error">Confirmar Exclusão</h3>
+    <p class="py-4 text-sm text-base-content/80">
+      Tem certeza de que deseja excluir a Região <strong class="text-base-content">"{{ regiaoCompleta()?.dsRegiao }}"</strong>?
+    </p>
+    <div class="modal-action justify-end gap-2">
+      <button type="button" class="btn btn-ghost btn-sm" (click)="fecharModalConfirmarExclusao()">Cancelar</button>
+      <button type="button" class="btn btn-error btn-sm px-4" (click)="confirmarExclusao()" [disabled]="loading()">
+        @if (loading()) {
+          <span class="loading loading-spinner loading-xs"></span>
+        }
+        Excluir
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="fecharModalConfirmarExclusao()">fechar</button>
+  </form>
+</dialog>

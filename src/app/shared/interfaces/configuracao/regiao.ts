@@ -19,3 +19,8 @@ export interface RegiaoCadastroPayload {
   dsRegiao: string;
   convencaoId: number | null;
 }
+
+export interface RegiaoDetalheFormModel {
+  dsRegiao: string;
+  convencaoId: string;
+}
