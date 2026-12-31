@@ -1,45 +1,84 @@
-<div class="login-container">
-
-  @if(isLoading()) {
-  <div class="loading-overlay">
-    <mat-spinner diameter="50" />
-  </div>
+<main class="relative flex min-h-screen items-center justify-center p-4" style="background: linear-gradient(to bottom, #003300, #00330066);">
+  @if (loginForm().submitting()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-base-100/60 backdrop-blur-xs" aria-live="polite" aria-busy="true">
+      <span class="loading loading-spinner loading-lg text-primary" aria-label="Carregando"></span>
+    </div>
   }
 
-  <mat-card class="login-card">
-    <mat-card-header>
-      <mat-card-title>Bem-vindo</mat-card-title>
-      <mat-card-subtitle>Acesse sua conta para continuar</mat-card-subtitle>
-    </mat-card-header>
+  <div class="card w-full max-w-md bg-[#EDF3ED] shadow-2xl">
+    <div class="card-body gap-4">
+      <div class="text-center">
+        <h1 class="card-title justify-center text-2xl font-bold text-[#003300]">CONFRATERES</h1>
+        <p class="text-sm text-base-content/70">Acesse sua conta para continuar</p>
+      </div>
 
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
-      @if (loginForm.hasError('invalidCredentials')) {
-      <mat-card-subtitle>
-        <mat-error>{{erroLogin()}}</mat-error>
-      </mat-card-subtitle>
+      @if (errorMessage(); as message) {
+        <div role="alert" class="alert border border-error/40 bg-[#EDF3ED] text-error text-sm">
+          <span>{{ message }}</span>
+        </div>
       }
 
-      <mat-card-content>
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Usuário</mat-label>
-          <input matInput formControlName="username">
-          <mat-icon matSuffix>person</mat-icon>
-        </mat-form-field>
+      <form [formRoot]="loginForm" class="flex flex-col gap-3">
+        <!-- Usuário -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Usuário</legend>
+          <label class="input input-bordered flex w-full items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 opacity-60" aria-hidden="true">
+              <path fill-rule="evenodd"
+                    d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"
+                    clip-rule="evenodd" />
+            </svg>
+            <input type="text" autocomplete="username" placeholder="Digite seu usuário" [formField]="loginForm.username" />
+          </label>
 
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Senha</mat-label>
-          <input matInput [type]="hidePassword() ? 'password' : 'text'" formControlName="password">
-          <button mat-icon-button matSuffix (click)="togglePassword()" type="button">
-            <mat-icon>{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          @let usernameState = loginForm.username();
+          @if (usernameState.touched() && usernameState.invalid()) {
+            <p class="label text-error"> {{ usernameState.errors()[0]?.message }} </p>
+          }
+        </fieldset>
+
+        <!-- Senha -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Senha</legend>
+          <label class="input input-bordered flex w-full items-center gap-2">
+            <input [type]="hidePassword() ? 'password' : 'text'" autocomplete="current-password" placeholder="Digite sua senha" [formField]="loginForm.password"/>
+            <button type="button" class="btn btn-ghost btn-xs btn-circle" (click)="togglePassword()" [attr.aria-label]="hidePassword() ? 'Mostrar senha' : 'Ocultar senha'">
+              @if (hidePassword()) {
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4" aria-hidden="true">
+                  <path stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88"/>
+                </svg>
+              } @else {
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"class="h-4 w-4" aria-hidden="true">
+                  <path stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                </svg>
+              }
+            </button>
+          </label>
+
+          @let passwordState = loginForm.password();
+          @if (passwordState.touched() && passwordState.invalid()) {
+            <p class="label text-error"> {{ passwordState.errors()[0]?.message }} </p>
+          }
+        </fieldset>
+
+        <div class="card-actions mt-2">
+          <button type="submit"
+                  class="btn w-full border-none bg-[#003300] text-white hover:bg-[#004d00] disabled:bg-[#003300]/40 disabled:text-white/70"
+                  [disabled]="loginForm().invalid() || loginForm().submitting()">
+            @if (loginForm().submitting()) {
+              <span class="loading loading-spinner loading-sm"></span>
+              ENTRANDO...
+            } @else {
+              ENTRAR
+            }
           </button>
-        </mat-form-field>
-      </mat-card-content>
-
-      <mat-card-actions>
-        <button mat-raised-button color="primary" class="full-width" type="submit" [disabled]="loginForm.invalid">
-          ENTRAR
-        </button>
-      </mat-card-actions>
-    </form>
-  </mat-card>
-</div>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>

@@ -1,86 +1,77 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { AuthService } from '@shared/services/auth/auth.service';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { form, FormField, FormRoot, minLength, required } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
 import { UserCredentials } from '@shared/interfaces/auth/user-credentials';
 import { LoginFacadeService } from '@shared/services/auth/login-facade.service';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule,
-    MatCardModule,
-    MatInputModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatProgressSpinnerModule
-  ],
+  imports: [FormField, FormRoot],
   templateUrl: './login.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './login.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginComponent {
+  private readonly router = inject(Router);
+  private readonly loginFacadeService = inject(LoginFacadeService);
 
-  authService = inject(AuthService);
-  router = inject(Router);
-  loginFacadeService = inject(LoginFacadeService);
-  mensagemErroLogin: string = '';
-
-  // Usando Signals para controle de estado (tendência do Angular 21)
-  hidePassword = signal(true);
-  isLoading = signal(false);
-
-  loginForm = new FormGroup({
-    username: new FormControl('', [Validators.required, Validators.minLength(5)]),
-    password: new FormControl('', [Validators.required, Validators.minLength(5)])
+  private readonly credentialsModel = signal<UserCredentials>({
+    username: '',
+    password: '',
   });
 
-  onSubmit() {
-    if (this.loginForm.invalid) {
-      return;
-    }
+  protected readonly hidePassword = signal(true);
+  protected readonly errorMessage = signal<string | null>(null);
 
-    this.isLoading.set(true);
+  protected readonly loginForm = form(this.credentialsModel, (schema) => {
+      required(schema.username, { message: 'Informe o usuário.' });
+      minLength(schema.username, 1, {});
 
-    const payload: UserCredentials = {
-      username: this.loginForm.controls.username.value as string,
-      password: this.loginForm.controls.password.value as string
-    }
+      required(schema.password, { message: 'Informe a senha.' });
+      minLength(schema.password, 1, {});
+    },
+    {
+      submission: {
+        action: async (field) => {
+          this.errorMessage.set(null);
 
-    this.loginFacadeService.login(payload)
-      .pipe(
-        finalize(() => this.isLoading.set(false))
-      )
-      .subscribe({
-        next: (ret) => {
-          this.router.navigate(['']);
+          const payload: UserCredentials = {
+            username: field.username().value().trim(),
+            password: field.password().value(),
+          };
+
+          try {
+            await firstValueFrom(this.loginFacadeService.login(payload));
+            await this.router.navigate(['']);
+            return undefined;
+          } catch (err) {
+            if (err instanceof HttpErrorResponse) {
+              if (err.status === 401) {
+                const message = 'Credenciais inválidas, tente novamente.';
+                this.errorMessage.set(message);
+                return [{ kind: 'invalidCredentials', message }];
+              }
+
+              if (err.status >= 500) {
+                const message =
+                  'Erro de comunicação, informe ao administrador responsável.';
+                this.errorMessage.set(message);
+                return [{ kind: 'serverError', message }];
+              }
+            }
+
+            const message = 'Não foi possível concluir o login.';
+            this.errorMessage.set(message);
+            return [{ kind: 'unexpectedError', message }];
+          }
         },
-        error: (err: HttpErrorResponse) => {
-          if (err.status === 401) {
-            this.loginForm.setErrors({ invalidCredentials: true });
-            this.mensagemErroLogin = 'Credenciais inválidas, tente novamente.'
-          }
-          if (err.status == 500) {
-            this.loginForm.setErrors({ invalidCredentials: true });
-            this.mensagemErroLogin = 'Erro de comunicação, informe ao administrador responável.'
-          }
-        }
-      });
-  }
+      },
+    }
+  );
 
-  togglePassword() {
-    this.hidePassword.update(prev => !prev);
-  }
-
-  erroLogin() {
-    return this.mensagemErroLogin;
+  public togglePassword(): void {
+    this.hidePassword.update((prev) => !prev);
   }
 }

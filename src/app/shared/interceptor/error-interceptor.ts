@@ -2,10 +2,12 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { RetornoErro } from '@shared/interfaces/utilitarios/retorno-erro';
 import { ErrorModalService } from '@shared/services/global/error-modal.service';
+import { SKIP_ERROR_MODAL } from '@shared/tokens/http-context.tokens';
 import { catchError, throwError } from 'rxjs';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const errorModalService = inject(ErrorModalService);
+  const skipErrorModal = req.context.get(SKIP_ERROR_MODAL);
 
   return next(req).pipe(
     catchError((erro: HttpErrorResponse) => {
@@ -30,8 +32,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         Titulo: retornoErro?.dsTitulo,
       });
 
-      // Dispara o modal globalmente de forma reativa
-      errorModalService.mostrarErro(mensagemResumo);
+      if (!skipErrorModal) {
+        errorModalService.mostrarErro(mensagemResumo);
+      }
 
       return throwError(() => erro);
     }),
