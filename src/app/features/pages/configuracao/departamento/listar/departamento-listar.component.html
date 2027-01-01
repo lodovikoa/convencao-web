@@ -59,29 +59,14 @@
   </div>
 </div>
 
-<!-- Modal DaisyUI para Cadastro -->
-<dialog #cadastrarDialog class="modal modal-middle">
-  <div class="modal-box bg-base-100 p-0 shadow-2xl border border-base-200">
-    <app-departamento-dialog-cadastrar
-      (fechar)="fecharCadastrarDialog($event.salvo, $event.nomeDepartamento)"
-    />
-  </div>
-  <form method="dialog" class="modal-backdrop">
-    <button type="button" (click)="fecharCadastrarDialog(false)">fechar</button>
-  </form>
-</dialog>
+<!-- Modal Reutilizável para Cadastro -->
+<app-departamento-dialog-cadastrar (salvo)="onDepartamentoCadastrado($event)" />
 
-<!-- Modal DaisyUI para Detalhar / Alterar / Excluir -->
-<dialog #detalharDialog class="modal modal-middle">
-  <div class="modal-box bg-base-100 p-0 shadow-2xl border border-base-200">
-    @if (departamentoSelecionado(); as departamento) {
-      <app-departamento-dialog-detalhar [departamento]="departamento" (fecharModal)="fecharDetalharDialog($event)"/>
-    }
-  </div>
-  <form method="dialog" class="modal-backdrop">
-    <button type="button" (click)="fecharDetalharDialog(undefined)">fechar</button>
-  </form>
-</dialog>
+<!-- Modal Reutilizável para Detalhar / Alterar / Excluir -->
+<app-departamento-dialog-detalhar
+  (atualizado)="onDepartamentoAtualizado($event)"
+  (excluido)="onDepartamentoExcluido($event)"
+/>
 
 <!-- Modal Reutilizável de Sucesso -->
 <app-success-modal #successModal [mensagem]="mensagemSucessoModal()" (fechado)="fecharModalSucesso()" />

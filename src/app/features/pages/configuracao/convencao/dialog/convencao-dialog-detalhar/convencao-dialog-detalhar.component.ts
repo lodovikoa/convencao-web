@@ -1,6 +1,7 @@
-import { Component, inject, ChangeDetectionStrategy, output, input, ViewChild, ElementRef, signal, computed, effect } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, output, input, ViewChild, ElementRef, signal, computed, effect, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { disabled, form, FormField, maxLength, required, validate } from '@angular/forms/signals';
+import { ConfirmDialogComponent } from '@features/pages/dialogo/confirm-dialog/confirm-dialog.component';
 import { Cidade } from '@shared/interfaces/configuracao/cidade';
 import { Convencao } from '@shared/interfaces/configuracao/convencao';
 import { Estado } from '@shared/interfaces/configuracao/estado';
@@ -31,7 +32,7 @@ interface ConvencaoModel {
 
 @Component({
   selector: 'app-convencao-dialog-detalhar',
-  imports: [FormField, NgxMaskDirective],
+  imports: [FormField, NgxMaskDirective, ConfirmDialogComponent],
   providers: [provideNgxMask()], // Necessário para usar as máscaras do ngx-mask
   templateUrl: './convencao-dialog-detalhar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,13 +47,14 @@ export class ConvencaoDialogDetalharComponent {
 
   private isPopulatingFromBackend = false;
 
-  @ViewChild('confirmDialogElement') private readonly confirmDialogRef!: ElementRef<HTMLDialogElement>;
+  // @ViewChild('confirmDialogElement') private readonly confirmDialogRef!: ElementRef<HTMLDialogElement>;
+  private readonly confirmDialogExcluir = viewChild.required(ConfirmDialogComponent);
 
   public readonly convencaoId = input<number | null>(null);
 
   protected readonly formatarCnpjVisual = formatarCnpjVisual;
-  protected temPermissaoConvencaoEditar = this.botaoPermissao.permissaoSignal('convencao', 'editar');
-  protected temPermissaoConvencaoExcluir = this.botaoPermissao.permissaoSignal('convencao', 'excluir');
+  protected temPermissaoEditar = this.botaoPermissao.permissaoSignal('convencao', 'editar');
+  protected temPermissaoExcluir = this.botaoPermissao.permissaoSignal('convencao', 'excluir');
 
   protected readonly atualizado = output<string>();
   protected readonly excluido = output<string>();
@@ -296,6 +298,13 @@ export class ConvencaoDialogDetalharComponent {
     });
   }
 
+  private finalizarOperacao(evento: { emit: (valor: string) => void }, mensagem: string): void {
+    this.isLoading.set(false);
+    evento.emit(mensagem);
+    this.fechar();
+  }
+
+
   protected fechar(): void {
     this.resetForm();
     this.fecharDialog.emit();
@@ -345,38 +354,45 @@ export class ConvencaoDialogDetalharComponent {
     };
 
     this.convencaoService.editarConvencao(convencaoParaAtualizar).subscribe({
-      next: () => {
-        this.isLoading.set(false);
-        this.atualizado.emit(nomeConvencao);
-        this.fechar();
-      },
+      // next: () => {
+      //   this.isLoading.set(false);
+      //   this.atualizado.emit(nomeConvencao);
+      //   this.fechar();
+      // },
+      next: () => this.finalizarOperacao(this.atualizado, nomeConvencao),
       error: (err) => this.isLoading.set(false),
     });
   }
 
   protected abrirModalConfirmarExclusao(): void {
-    this.confirmDialogRef?.nativeElement.showModal();
-  }
+     if(!this.temPermissaoExcluir()) return;
 
-  protected fecharModalConfirmarExclusao(): void {
-    this.confirmDialogRef?.nativeElement.close();
+     this.confirmDialogExcluir().abrir({
+      titulo: 'Confirmar Exclusão do registro',
+      mensagem: 'Tem certeza que deseja excluir a Convenção:',
+      nomeItem: this.convencaoCompleta()?.dsReduzido ?? '',
+      textoConfirmar: 'EXCLUIR',
+      variante: 'error',
+     });
   }
 
   protected confirmarExclusao(): void {
+    if(!this.temPermissaoExcluir()) return;
+
     const id = this.convencaoId();
     const nome = this.convencaoCompleta()?.dsReduzido ?? '';
-    if (!id) {
-      return;
-    }
+    if (!id) return;
 
-    this.fecharModalConfirmarExclusao();
+
     this.isLoading.set(true);
 
     this.convencaoService.excluirConvencao(id).subscribe({
       next: () => {
-        this.isLoading.set(false);
-        this.excluido.emit(nome);
-        this.fechar();
+        this.confirmDialogExcluir().fechar();
+        this.finalizarOperacao(this.excluido, nome);
+        //this.isLoading.set(false);
+        //this.excluido.emit(nome);
+        //this.fechar();
       },
       error: (err) =>  this.isLoading.set(false),
     });

@@ -17,7 +17,7 @@
         <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="fechar()">✕</button>
      </div>
 
-     @if (loading() && !regiaoCompleta()) {
+     @if (isLoading() && !regiaoCompleta()) {
       <div class="flex justify-center items-center py-16">
         <span class="loading loading-spinner loading-lg text-primary"></span>
       </div>
@@ -37,7 +37,7 @@
                   autocomplete="off" />
           @if (isEditing()) {
             <span class="text-xs text-base-content/60">
-              {{ regiaoForm.dsRegiao().value().length }}/100 caracteres
+              {{ regiaoForm.dsRegiao().value().length }}/50 caracteres
             </span>
             @if (regiaoForm.dsRegiao().touched() && regiaoForm.dsRegiao().errors().length > 0) {
               @for (err of regiaoForm.dsRegiao().errors(); track err) {
@@ -74,7 +74,7 @@
         <div class="modal-action mt-6 pt-4 border-t border-base-200 flex justify-between items-center">
           <div>
             @if (!isEditing() && temPermissaoExcluir()) {
-              <button type="button" class="btn btn-outline btn-error btn-sm" (click)="abrirModalConfirmarExclusao()" [disabled]="loading()">
+              <button type="button" class="btn btn-outline btn-error btn-sm" (click)="abrirModalConfirmarExclusao()" [disabled]="isLoading()">
                 Excluir Região
               </button>
             }
@@ -89,9 +89,9 @@
             } @else {
               <button type="button" class="btn btn-ghost" (click)="cancelarEdicao()">Cancelar</button>
               <button type="button" class="btn btn-primary"
-                      [disabled]="!regiaoForm().valid() || loading()"
+                      [disabled]="!regiaoForm().valid() || isLoading()"
                       (click)="salvarAlteracoes()" >
-                @if (loading()) {
+                @if (isLoading()) {
                   <span class="loading loading-spinner loading-sm"></span>
                 }
                 Salvar Alterações
@@ -107,24 +107,4 @@
   </form>
 </dialog>
 
-<!-- Modal DaisyUI de Confirmação de Exclusão -->
-<dialog #confirmDialogElement class="modal modal-middle">
-  <div class="modal-box bg-base-100 text-base-content shadow-2xl border border-base-200">
-    <h3 class="font-bold text-lg text-error">Confirmar Exclusão</h3>
-    <p class="py-4 text-sm text-base-content/80">
-      Tem certeza de que deseja excluir a Região <strong class="text-base-content">"{{ regiaoCompleta()?.dsRegiao }}"</strong>?
-    </p>
-    <div class="modal-action justify-end gap-2">
-      <button type="button" class="btn btn-ghost btn-sm" (click)="fecharModalConfirmarExclusao()">Cancelar</button>
-      <button type="button" class="btn btn-error btn-sm px-4" (click)="confirmarExclusao()" [disabled]="loading()">
-        @if (loading()) {
-          <span class="loading loading-spinner loading-xs"></span>
-        }
-        Excluir
-      </button>
-    </div>
-  </div>
-  <form method="dialog" class="modal-backdrop">
-    <button type="button" (click)="fecharModalConfirmarExclusao()">fechar</button>
-  </form>
-</dialog>
+<app-confirm-dialog [loading]="isLoading()" (confirmado)="confirmarExclusao()" />

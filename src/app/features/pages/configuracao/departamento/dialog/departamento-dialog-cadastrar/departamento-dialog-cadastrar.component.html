@@ -1,97 +1,103 @@
-<div class="p-6 bg-base-100 text-base-content rounded-box w-full max-w-md border border-base-content/15 shadow-xl">
-  <h3 class="text-lg font-bold mb-4 text-base-content">Cadastrar Departamento</h3>
-
-  <div class="flex flex-col gap-4">
-    <!-- Nome Reduzido -->
-    <div class="form-control w-full">
-      <label for="cadDsReduzido" class="label pb-1">
-        <span class="label-text font-semibold text-base-content/90">Nome Reduzido</span>
-      </label>
-      <input
-        id="cadDsReduzido"
-        type="text"
-        class="input input-bordered w-full bg-base-200/60 text-base-content border-base-content/25 placeholder:text-base-content/45 focus:border-primary focus:bg-base-100"
-        [formField]="departamentoForm.dsReduzido"
-        placeholder="Ex: Jovens"
-      />
-      @if (departamentoForm.dsReduzido().touched() && departamentoForm.dsReduzido().invalid()) {
-        @for (error of departamentoForm.dsReduzido().errors(); track error) {
-          <span class="text-error text-xs mt-1 font-medium">
-            {{ error.message }}
-          </span>
-        }
-      }
+<dialog #modalCadastro class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
+    <!-- Cabeçalho do Modal -->
+    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <h3 class="font-bold text-lg text-base-content">Cadastrar Novo Departamento</h3>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="onCancel()">✕</button>
     </div>
 
-    <!-- Nome do Departamento -->
-    <div class="form-control w-full">
-      <label for="cadDsDepartamento" class="label pb-1">
-        <span class="label-text font-semibold text-base-content/90">Nome do Departamento</span>
-      </label>
-      <input
-        id="cadDsDepartamento"
-        type="text"
-        class="input input-bordered w-full bg-base-200/60 text-base-content border-base-content/25 placeholder:text-base-content/45 focus:border-primary focus:bg-base-100"
-        [formField]="departamentoForm.dsDepartamento"
-        placeholder="Ex: Departamento de Jovens"
-      />
-      @if (departamentoForm.dsDepartamento().touched() && departamentoForm.dsDepartamento().invalid()) {
-        @for (error of departamentoForm.dsDepartamento().errors(); track error) {
-          <span class="text-error text-xs mt-1 font-medium">
-            {{ error.message }}
-          </span>
+    <!-- Formulário com Signal Forms -->
+    <div class="space-y-4">
+      <!-- Nome Reduzido -->
+      <fieldset class="flex flex-col gap-1.5 w-full">
+        <legend class="label py-0">
+          <label for="cad-dsReduzido" class="label-text font-semibold">Nome Reduzido *</label>
+        </legend>
+        <input
+          id="cad-dsReduzido"
+          type="text"
+          placeholder="Ex: Jovens"
+          class="input input-bordered w-full bg-base-100 text-base-content"
+          [formField]="departamentoForm.dsReduzido"
+          autocomplete="off"
+        />
+        <span class="text-xs text-base-content/60">
+          {{ departamentoForm.dsReduzido().value().length }}/20 caracteres
+        </span>
+        @if (departamentoForm.dsReduzido().touched() && departamentoForm.dsReduzido().errors().length > 0) {
+          @for (err of departamentoForm.dsReduzido().errors(); track err) {
+            <div class="text-error text-xs mt-1">{{ err.message }}</div>
+          }
         }
-      }
-    </div>
+      </fieldset>
 
-    <!-- Convenção -->
-    <div class="form-control w-full">
-      <label for="cadConvencaoId" class="label pb-1">
-        <span class="label-text font-semibold text-base-content/90">Convenção</span>
-      </label>
-      <select
-        id="cadConvencaoId"
-        class="select select-bordered w-full bg-base-200/60 text-base-content border-base-content/25 focus:border-primary focus:bg-base-100"
-        [formField]="departamentoForm.convencaoId"
-      >
-        <option value="" class="bg-base-100 text-base-content/60">Selecione uma convenção</option>
-        @for (convencao of convencaos(); track convencao.id) {
-          <option [value]="convencao.id" class="bg-base-100 text-base-content">
-            {{ convencao.dsReduzido }}
-          </option>
+      <!-- Nome do Departamento -->
+      <fieldset class="flex flex-col gap-1.5 w-full">
+        <legend class="label py-0">
+          <label for="cad-dsDepartamento" class="label-text font-semibold">Nome do Departamento *</label>
+        </legend>
+        <input
+          id="cad-dsDepartamento"
+          type="text"
+          placeholder="Ex: Departamento de Jovens"
+          class="input input-bordered w-full bg-base-100 text-base-content"
+          [formField]="departamentoForm.dsDepartamento"
+          autocomplete="off"
+        />
+        <span class="text-xs text-base-content/60">
+          {{ departamentoForm.dsDepartamento().value().length }}/100 caracteres
+        </span>
+        @if (departamentoForm.dsDepartamento().touched() && departamentoForm.dsDepartamento().errors().length > 0) {
+          @for (err of departamentoForm.dsDepartamento().errors(); track err) {
+            <div class="text-error text-xs mt-1">{{ err.message }}</div>
+          }
         }
-      </select>
-      @if (departamentoForm.convencaoId().touched() && departamentoForm.convencaoId().invalid()) {
-        @for (error of departamentoForm.convencaoId().errors(); track error) {
-          <span class="text-error text-xs mt-1 font-medium">
-            {{ error.message }}
-          </span>
+      </fieldset>
+
+      <!-- Convenção (combobox obrigatório) -->
+      <fieldset class="flex flex-col gap-1.5 w-full">
+        <legend class="label py-0">
+          <label for="cad-convencaoId" class="label-text font-semibold">Convenção *</label>
+        </legend>
+        <select
+          id="cad-convencaoId"
+          class="select select-bordered w-full bg-base-100 text-base-content"
+          [formField]="departamentoForm.convencaoId"
+        >
+          <option value="" disabled>Selecione uma convenção</option>
+          @for (convencao of convencaos(); track convencao.id) {
+            <option [value]="convencao.id">
+              {{ convencao.dsReduzido ?? convencao.dsConvencao ?? convencao.id }}
+            </option>
+          }
+        </select>
+        @if (departamentoForm.convencaoId().touched() && departamentoForm.convencaoId().errors().length > 0) {
+          @for (err of departamentoForm.convencaoId().errors(); track err) {
+            <div class="text-error text-xs mt-1">{{ err.message }}</div>
+          }
         }
-      }
+      </fieldset>
+
+      <!-- Rodapé / Ações -->
+      <div class="modal-action pt-4 border-t border-base-200">
+        <button type="button" class="btn btn-ghost" [disabled]="isLoading()" (click)="onCancel()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!departamentoForm().valid() || isLoading()"
+          (click)="onSave()"
+        >
+          @if (isLoading()) {
+            <span class="loading loading-spinner loading-xs"></span>
+          }
+          Cadastrar
+        </button>
+      </div>
     </div>
   </div>
-
-  <div class="modal-action mt-6 gap-2">
-    <button
-      type="button"
-      class="btn btn-ghost text-base-content/80 hover:text-base-content"
-      [disabled]="isLoading()"
-      (click)="onCancel()"
-    >
-      Cancelar
-    </button>
-    <button
-      type="button"
-      class="btn btn-primary"
-      [disabled]="departamentoForm().invalid() || isLoading()"
-      (click)="onSave()"
-    >
-      @if (isLoading()) {
-        <span class="loading loading-spinner loading-xs"></span>
-        Gravando...
-      } @else {
-        Gravar
-      }
-    </button>
-  </div>
-</div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="onCancel()">Fechar</button>
+  </form>
+</dialog>

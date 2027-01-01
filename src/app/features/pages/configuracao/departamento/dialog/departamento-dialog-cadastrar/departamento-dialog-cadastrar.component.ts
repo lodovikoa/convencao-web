@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, OnInit, output, signal, ViewChild } from '@angular/core';
 import { form, FormField, maxLength, required } from '@angular/forms/signals';
 import { Convencao } from '@shared/interfaces/configuracao/convencao';
 import { Departamento } from '@shared/interfaces/configuracao/departamento';
@@ -12,20 +11,28 @@ interface DepartamentoCadastroModel {
   convencaoId: string;
 }
 
+interface DepartamentoCadastroPayload {
+  dsReduzido: string;
+  dsDepartamento: string;
+  convencaoId: number | null;
+}
+
 @Component({
   selector: 'app-departamento-dialog-cadastrar',
   imports: [FormField],
   templateUrl: './departamento-dialog-cadastrar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DepartamentoDialogCadastrarComponent {
+export class DepartamentoDialogCadastrarComponent implements OnInit {
   private readonly departamentoService = inject(DepartamentoService);
   private readonly convencaoService = inject(ConvencaoService);
 
-  public readonly fechar = output<{ salvo: boolean; nomeDepartamento?: string }>();
+  @ViewChild('modalCadastro') private readonly modalCadastroRef!: ElementRef<HTMLDialogElement>;
 
+  public readonly salvo = output<string>();
+
+  protected readonly convencaos = signal<Convencao[]>([]);
   protected readonly isLoading = signal<boolean>(false);
-  protected readonly convencaos = toSignal(this.convencaoService.listarConvencao(),{ initialValue: [] as Convencao[] });
 
   protected readonly formModel = signal<DepartamentoCadastroModel>({
     dsReduzido: '',
@@ -40,28 +47,57 @@ export class DepartamentoDialogCadastrarComponent {
     });
 
     required(schema.dsDepartamento, { message: 'O nome do departamento é obrigatório.' });
-    maxLength(schema.dsDepartamento, 100, { message: 'O nome do departamento deve ter no máximo 100 caracteres.', });
+    maxLength(schema.dsDepartamento, 100, {
+      message: 'O nome do departamento deve ter no máximo 100 caracteres.',
+    });
 
     required(schema.convencaoId, { message: 'A convenção é obrigatória.' });
   });
 
+  public ngOnInit(): void {
+    this.carregarConvencaos();
+  }
+
+  private carregarConvencaos(): void {
+    this.convencaoService.listarConvencao().subscribe({
+      next: (lista) => this.convencaos.set(lista),
+      error: () => {},
+    });
+  }
+
+  public abrir(): void {
+    this.resetForm();
+    if (this.modalCadastroRef?.nativeElement) {
+      this.modalCadastroRef.nativeElement.showModal();
+    }
+  }
+
+  public fechar(): void {
+    if (this.modalCadastroRef?.nativeElement) {
+      this.modalCadastroRef.nativeElement.close();
+    }
+  }
+
   protected onSave(): void {
-    if (!this.departamentoForm().valid() || this.isLoading()) return;
+    if (this.departamentoForm().invalid() || this.isLoading()) return;
 
     this.isLoading.set(true);
     const dados = this.formModel();
-    const payload = {
-      dsReduzido: dados.dsReduzido.trim(),
-      dsDepartamento: dados.dsDepartamento.trim(),
-      convencaoId: dados.convencaoId ? Number(dados.convencaoId) : null,
-    } as Partial<Departamento>;
+    const nomeReduzido = dados.dsReduzido.trim();
+    const convencaoIdNumero = dados.convencaoId !== '' ? Number(dados.convencaoId) : null;
 
-    this.departamentoService.cadastrarDepartamento(payload).subscribe({
+    const payload: DepartamentoCadastroPayload = {
+      dsReduzido: nomeReduzido,
+      dsDepartamento: dados.dsDepartamento.trim(),
+      convencaoId: convencaoIdNumero,
+    };
+
+    this.departamentoService.cadastrarDepartamento(payload as Partial<Departamento>).subscribe({
       next: () => {
         this.isLoading.set(false);
-        const nomeSalvo = payload.dsReduzido;
         this.resetForm();
-        this.fechar.emit({ salvo: true, nomeDepartamento: nomeSalvo });
+        this.salvo.emit(nomeReduzido);
+        this.fechar();
       },
       error: () => {
         this.isLoading.set(false);
@@ -71,7 +107,7 @@ export class DepartamentoDialogCadastrarComponent {
 
   protected onCancel(): void {
     this.resetForm();
-    this.fechar.emit({ salvo: false });
+    this.fechar();
   }
 
   private resetForm(): void {

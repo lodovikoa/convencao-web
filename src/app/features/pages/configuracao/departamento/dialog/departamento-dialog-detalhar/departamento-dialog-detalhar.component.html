@@ -1,174 +1,146 @@
-<div class="p-6 bg-base-100 text-base-content rounded-box w-full max-w-md border border-base-content/15 shadow-xl">
-  @if (modoEdicao()) {
-    <h3 class="text-lg font-bold mb-4 text-base-content">Alterar Departamento</h3>
+<dialog #dialogElement class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
+    <!-- Cabeçalho do Modal -->
+    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <div>
+        <h3 class="font-bold text-lg text-base-content">
+          @if (isEditing()) {
+            Alterar Departamento
+          } @else {
+            Detalhar Departamento
+          }
+        </h3>
+        <p class="text-xs text-base-content/70">Visualize ou edite as informações cadastrais.</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="fechar()">✕</button>
+    </div>
 
-    <div class="flex flex-col gap-4">
-      <div class="form-control w-full">
-        <label for="editDsReduzido" class="label pb-1">
-          <span class="label-text font-semibold text-base-content/90">Nome Reduzido</span>
-        </label>
-        <input
-          id="editDsReduzido"
-          type="text"
-          class="input input-bordered w-full bg-base-200/60 text-base-content border-base-content/25 placeholder:text-base-content/45 focus:border-primary focus:bg-base-100"
-          [formField]="departamentoForm.dsReduzido"
-        />
-        @if (departamentoForm.dsReduzido().touched() && departamentoForm.dsReduzido().invalid()) {
-          @for (error of departamentoForm.dsReduzido().errors(); track error) {
-            <span class="text-error text-xs mt-1 font-medium">
-              {{ error.message }}
+    @if (isLoading() && !departamentoCompleto()) {
+      <div class="flex justify-center items-center py-16">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
+    } @else {
+      <div class="space-y-4">
+        <!-- Nome Reduzido -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-dsReduzido" class="label-text font-semibold">Nome Reduzido *</label>
+          </legend>
+          <input
+            type="text"
+            id="det-dsReduzido"
+            placeholder="Nome reduzido do departamento"
+            class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+            [formField]="departamentoForm.dsReduzido"
+            autocomplete="off"
+          />
+          @if (isEditing()) {
+            <span class="text-xs text-base-content/60">
+              {{ departamentoForm.dsReduzido().value().length }}/20 caracteres
             </span>
+            @if (departamentoForm.dsReduzido().touched() && departamentoForm.dsReduzido().errors().length > 0) {
+              @for (err of departamentoForm.dsReduzido().errors(); track err) {
+                <div class="text-error text-xs mt-1">{{ err.message }}</div>
+              }
+            }
           }
-        }
-      </div>
+        </fieldset>
 
-      <div class="form-control w-full">
-        <label for="editDsDepartamento" class="label pb-1">
-          <span class="label-text font-semibold text-base-content/90">Nome do Departamento</span>
-        </label>
-        <input
-          id="editDsDepartamento"
-          type="text"
-          class="input input-bordered w-full bg-base-200/60 text-base-content border-base-content/25 placeholder:text-base-content/45 focus:border-primary focus:bg-base-100"
-          [formField]="departamentoForm.dsDepartamento"
-        />
-        @if (departamentoForm.dsDepartamento().touched() && departamentoForm.dsDepartamento().invalid()) {
-          @for (error of departamentoForm.dsDepartamento().errors(); track error) {
-            <span class="text-error text-xs mt-1 font-medium">
-              {{ error.message }}
+        <!-- Nome do Departamento -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-dsDepartamento" class="label-text font-semibold">Departamento *</label>
+          </legend>
+          <input
+            type="text"
+            id="det-dsDepartamento"
+            placeholder="Nome do departamento"
+            class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+            [formField]="departamentoForm.dsDepartamento"
+            autocomplete="off"
+          />
+          @if (isEditing()) {
+            <span class="text-xs text-base-content/60">
+              {{ departamentoForm.dsDepartamento().value().length }}/100 caracteres
             </span>
+            @if (departamentoForm.dsDepartamento().touched() && departamentoForm.dsDepartamento().errors().length > 0) {
+              @for (err of departamentoForm.dsDepartamento().errors(); track err) {
+                <div class="text-error text-xs mt-1">{{ err.message }}</div>
+              }
+            }
           }
-        }
-      </div>
+        </fieldset>
 
-      <div class="form-control w-full">
-        <label for="editConvencaoId" class="label pb-1">
-          <span class="label-text font-semibold text-base-content/90">Convenção</span>
-        </label>
-        <select
-          id="editConvencaoId"
-          class="select select-bordered w-full bg-base-200/60 text-base-content border-base-content/25 focus:border-primary focus:bg-base-100"
-          [formField]="departamentoForm.convencaoId"
-        >
-          <option value="" class="bg-base-100 text-base-content/60">Selecione uma convenção</option>
-          @for (convencao of convencaos(); track convencao.id) {
-            <option [value]="convencao.id" class="bg-base-100 text-base-content">
-              {{ convencao.dsReduzido }}
-            </option>
+        <!-- Convenção -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="det-convencaoId" class="label-text font-semibold">Convenção *</label>
+          </legend>
+          <select
+            id="det-convencaoId"
+            class="select select-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content"
+            [formField]="departamentoForm.convencaoId"
+          >
+            <option value="" disabled>Selecione uma convenção</option>
+            @for (convencao of convencaos(); track convencao.id) {
+              <option [value]="convencao.id">
+                {{ convencao.dsReduzido ?? convencao.dsConvencao ?? convencao.id }}
+              </option>
+            }
+          </select>
+          @if (isEditing() && departamentoForm.convencaoId().touched() && departamentoForm.convencaoId().errors().length > 0) {
+            @for (error of departamentoForm.convencaoId().errors(); track error) {
+              <div class="text-error text-xs mt-1">{{ error.message }}</div>
+            }
           }
-        </select>
-        @if (departamentoForm.convencaoId().touched() && departamentoForm.convencaoId().invalid()) {
-          <span class="text-error text-xs mt-1 font-medium">
-            {{ departamentoForm.convencaoId().errors()[0]?.message }}
-          </span>
-        }
+        </fieldset>
+
+        <!-- Rodapé / Ações -->
+        <div class="modal-action mt-6 pt-4 border-t border-base-200 flex justify-between items-center">
+          <div>
+            @if (!isEditing() && temPermissaoExcluir()) {
+              <button
+                type="button"
+                class="btn btn-outline btn-error btn-sm"
+                [disabled]="isLoading()"
+                (click)="abrirModalConfirmarExclusao()"
+              >
+                Excluir Departamento
+              </button>
+            }
+          </div>
+
+          <div class="flex gap-2">
+            @if (!isEditing()) {
+              @if (temPermissaoEditar()) {
+                <button type="button" class="btn btn-outline btn-primary" (click)="ativarEdicao()">
+                  Editar dados
+                </button>
+              }
+              <button type="button" class="btn" (click)="fechar()">Fechar</button>
+            } @else {
+              <button type="button" class="btn btn-ghost" (click)="cancelarEdicao()">Cancelar</button>
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="!departamentoForm().valid() || isLoading()"
+                (click)="salvarAlteracoes()"
+              >
+                @if (isLoading()) {
+                  <span class="loading loading-spinner loading-sm"></span>
+                }
+                Salvar Alterações
+              </button>
+            }
+          </div>
+        </div>
       </div>
-    </div>
+    }
+  </div>
 
-    <div class="modal-action mt-6 gap-2">
-      <button
-        type="button"
-        class="btn btn-ghost text-base-content/80 hover:text-base-content"
-        [disabled]="isLoading()"
-        (click)="cancelarEdicao()"
-      >
-        Cancelar
-      </button>
-      <button
-        type="button"
-        class="btn btn-primary"
-        [disabled]="departamentoForm().invalid() || isLoading()"
-        (click)="onSave()"
-      >
-        @if (isLoading()) {
-          <span class="loading loading-spinner loading-xs"></span>
-          Salvando...
-        } @else {
-          Salvar
-        }
-      </button>
-    </div>
-  } @else if (confirmandoExclusao()) {
-    <h3 class="text-lg font-bold text-error mb-2">Confirmar Exclusão</h3>
-    <p class="text-sm text-base-content/80">
-      Deseja realmente excluir o departamento
-      <strong class="text-base-content font-semibold">{{ departamento().dsReduzido }}</strong>?
-      Esta ação não poderá ser desfeita.
-    </p>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="fechar()">fechar</button>
+  </form>
+</dialog>
 
-    <div class="modal-action mt-6 gap-2">
-      <button
-        type="button"
-        class="btn btn-ghost text-base-content/80 hover:text-base-content"
-        [disabled]="isLoading()"
-        (click)="cancelarExclusao()"
-      >
-        Voltar
-      </button>
-      <button
-        type="button"
-        class="btn btn-error"
-        [disabled]="isLoading()"
-        (click)="confirmarExclusao()"
-      >
-        @if (isLoading()) {
-          <span class="loading loading-spinner loading-xs"></span>
-          Excluindo...
-        } @else {
-          Confirmar Exclusão
-        }
-      </button>
-    </div>
-  } @else {
-    <h3 class="text-lg font-bold mb-4 text-base-content">Detalhes do Departamento</h3>
-
-    <div class="flex flex-col gap-3 rounded-box bg-base-200/70 p-4 border border-base-content/15">
-      <div>
-        <span class="text-xs font-semibold uppercase tracking-wide text-base-content/65">
-          Nome Reduzido
-        </span>
-        <p class="font-medium text-base-content mt-0.5">{{ departamento().dsReduzido }}</p>
-      </div>
-
-      <div>
-        <span class="text-xs font-semibold uppercase tracking-wide text-base-content/65">
-          Nome do Departamento
-        </span>
-        <p class="font-medium text-base-content mt-0.5">{{ departamento().dsDepartamento }}</p>
-      </div>
-
-      <div>
-        <span class="text-xs font-semibold uppercase tracking-wide text-base-content/65">
-          Convenção
-        </span>
-        <p class="font-medium text-base-content mt-0.5">
-          {{ departamento().convencao?.dsReduzido || '-' }}
-        </p>
-      </div>
-    </div>
-
-    <div class="modal-action justify-between mt-6">
-      @if (temPermissaoExcluir()) {
-        <button type="button" class="btn btn-outline btn-error btn-sm" (click)="solicitarExclusao()">
-          Excluir
-        </button>
-      }
-
-      <div class="flex gap-2">
-        @if (temPermissaoEditar()) {
-          <button type="button" class="btn btn-outline btn-primary btn-sm" (click)="habilitarEdicao()">
-            Alterar
-          </button>
-        }
-
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm text-base-content/80 hover:text-base-content"
-          (click)="onFechar()"
-        >
-          Fechar
-        </button>
-      </div>
-    </div>
-  }
-</div>
+<app-confirm-dialog [loading]="isLoading()" (confirmado)="confirmarExclusao()" />

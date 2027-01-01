@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Service } from '@angular/core';
+import { inject, Injectable, Service } from '@angular/core';
 import { Departamento } from '@shared/interfaces/configuracao/departamento';
 import { Observable } from 'rxjs';
 
-@Service()
+@Injectable({ providedIn: 'root' })
 export class DepartamentoService {
 
   private readonly API_URL = '/api/departamentos';
@@ -15,8 +15,8 @@ export class DepartamentoService {
   }
 
   // Busca um departamento por ID
-  buscarDepartamentoPorId(id: number) {
-    return this.http.get(`${this.API_URL}/${id}`);
+  buscarDepartamentoPorId(id: number): Observable<Departamento> {
+    return this.http.get<Departamento>(`${this.API_URL}/${id}`);
   }
 
   // Cadastra um novo departamento

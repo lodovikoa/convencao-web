@@ -18,7 +18,7 @@
               [formField]="regiaoForm.dsRegiao"
               autocomplete="off" />
           <span class="text-xs text-base-content/60">
-            {{ regiaoForm.dsRegiao().value().length }}/100 caracteres
+            {{ regiaoForm.dsRegiao().value().length }}/50 caracteres
           </span>
           @if (regiaoForm.dsRegiao().touched() && regiaoForm.dsRegiao().errors().length > 0) {
             @for (err of regiaoForm.dsRegiao().errors(); track err) {
