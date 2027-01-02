@@ -1,107 +1,114 @@
-<div class="p-6 bg-base-100 rounded-box w-full max-w-md text-base-content relative">
-  <button type="button"
-          class="btn btn-sm btn-circle btn-ghost absolute right-4 top-4 text-base-content/70 hover:text-base-content"
-          (click)="fechar()">
-    ✕
-  </button>
+<!-- Modal Principal de Detalhes / Edição -->
+<dialog #dialogElement class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
 
-  <h3 class="text-lg font-bold mb-4 text-base-content pr-8">
-    @if(isEditing()) {
-      Alterar Estado
+    <!-- Cabeçalho do Modal -->
+    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <div>
+        <h3 class="font-bold text-lg text-base-content">
+          @if (isEditing()) {
+            Alterar Estado
+          } @else {
+            Detalhar Estado
+          }
+        </h3>
+        <p class="text-xs text-base-content/70">Visualize ou edite as informações cadastrais.</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="fechar()">✕</button>
+    </div>
+
+    @if (isLoading() && !estadoOriginal()) {
+      <div class="flex justify-center items-center py-16">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
     } @else {
-      Detalhar Estado
+      <div class="space-y-4">
+
+        <!-- Campo UF -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="dsUfDet" class="label-text font-semibold">UF *</label>
+          </legend>
+          <input id="dsUfDet"
+                 type="text"
+                 autocomplete="off"
+                 [formField]="estadoForm.dsUf"
+                 (input)="onUfInput($event)"
+                 class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content" />
+          @if (isEditing()) {
+            <span class="text-xs text-base-content/60">
+              {{ estadoForm.dsUf().value().length }}/2 caracteres
+            </span>
+            @if (estadoForm.dsUf().touched() && estadoForm.dsUf().errors().length > 0) {
+              @for (error of estadoForm.dsUf().errors(); track error) {
+                <div class="text-error text-xs mt-1">{{ error.message }}</div>
+              }
+            }
+          }
+        </fieldset>
+
+        <!-- Campo Nome -->
+        <fieldset class="flex flex-col gap-1 w-full">
+          <legend class="label py-0">
+            <label for="dsNomeDet" class="label-text font-semibold">Nome *</label>
+          </legend>
+          <input id="dsNomeDet"
+                 type="text"
+                 autocomplete="off"
+                 [formField]="estadoForm.dsNome"
+                 (input)="onNomeInput($event)"
+                 class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content" />
+          @if (isEditing()) {
+            <span class="text-xs text-base-content/60">
+              {{ estadoForm.dsNome().value().length }}/50 caracteres
+            </span>
+            @if (estadoForm.dsNome().touched() && estadoForm.dsNome().errors().length > 0) {
+              @for (error of estadoForm.dsNome().errors(); track error) {
+                <div class="text-error text-xs mt-1">{{ error.message }}</div>
+              }
+            }
+          }
+        </fieldset>
+
+        <!-- Rodapé / Ações -->
+        <div class="modal-action mt-6 pt-4 border-t border-base-200 flex justify-between items-center">
+          <div>
+            @if (!isEditing() && temPermissaoEstadoExcluir()) {
+              <button type="button"
+                      class="btn btn-outline btn-error btn-sm"
+                      (click)="abrirModalConfirmarExclusao()"
+                      [disabled]="isLoading()">
+                Excluir Estado
+              </button>
+            }
+          </div>
+
+          <div class="flex gap-2">
+            @if (!isEditing()) {
+              @if (temPermissaoEstadoAlterar()) {
+                <button type="button" class="btn btn-outline btn-primary" (click)="ativarEdicao()">Editar dados</button>
+              }
+              <button type="button" class="btn" (click)="fechar()">Fechar</button>
+            } @else {
+              <button type="button" class="btn btn-ghost" (click)="cancelarEdicao()" [disabled]="isLoading()">Cancelar</button>
+              <button type="button"
+                      class="btn btn-primary"
+                      [disabled]="!estadoForm().valid() || isLoading()"
+                      (click)="salvarAlteracoes()">
+                @if (isLoading()) {
+                  <span class="loading loading-spinner loading-sm"></span>
+                }
+                Salvar Alterações
+              </button>
+            }
+          </div>
+        </div>
+      </div>
     }
-  </h3>
-
-  <div class="flex flex-col gap-4">
-    <!-- Campo UF -->
-    <div class="form-control">
-      <label for="dsUfDet" class="label">
-        <span class="label-text font-semibold text-base-content">UF</span>
-      </label>
-      <input id="dsUfDet"
-             type="text"
-             [formField]="estadoForm.dsUf"
-             (input)="onUfInput($event)"
-             class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content" />
-      @if (isEditing() && estadoForm.dsUf().touched() && estadoForm.dsUf().errors().length > 0) {
-        <label class="label">
-          @for (error of estadoForm.dsUf().errors(); track error) {
-           <div class="text-error"> {{error.message}} </div>
-          }
-        </label>
-      }
-    </div>
-
-    <!-- Campo Nome -->
-    <div class="form-control">
-      <label for="dsNomeDet" class="label">
-        <span class="label-text font-semibold text-base-content">Nome</span>
-      </label>
-      <input id="dsNomeDet"
-             type="text"
-             [formField]="estadoForm.dsNome"
-             (input)="onNomeInput($event)"
-             class="input input-bordered w-full bg-base-100 text-base-content disabled:bg-base-200 disabled:text-base-content" />
-      @if (isEditing() && estadoForm.dsNome().touched() && estadoForm.dsNome().errors().length > 0) {
-        <label class="label">
-          @for (error of estadoForm.dsNome().errors(); track error) {
-            <div class="text-error"> {{error.message}} </div>
-          }
-        </label>
-      }
-    </div>
-  </div>
-
-  <div class="flex justify-between items-center mt-6">
-    <div>
-      @if (!isEditing() && temPermissaoEstadoExcluir()) {
-        <button type="button" class="btn btn-error btn-outline btn-sm" (click)="abrirModalConfirmarExclusao()" [disabled]="isLoading()">
-          Excluir
-        </button>
-      }
-    </div>
-
-    <div class="flex gap-2">
-      @if (!isEditing()) {
-        @if(temPermissaoEstadoAlterar()) {
-          <button type="button" class="btn btn-primary" (click)="ativarEdicao()">Editar Dados</button>
-        }
-        <button type="button" class="btn btn-ghost" (click)="fechar()">Fechar</button>
-      } @else {
-        <button type="button" class="btn btn-ghost" (click)="cancelarEdicao()" [disabled]="isLoading()">Cancelar</button>
-        <button type="button"
-                class="btn btn-primary"
-                [disabled]="!estadoForm().valid() || isLoading()"
-                (click)="salvarAlteracoes()">
-          @if(isLoading()) {
-            <span class="loading loading-spinner loading-xs"></span>
-          }
-          Salvar
-        </button>
-      }
-    </div>
-  </div>
-</div>
-
-<!-- Modal DaisyUI de Confirmação de Exclusão -->
-<dialog #confirmDialogRef class="modal modal-middle">
-  <div class="modal-box bg-base-100 text-base-content shadow-2xl border border-base-200">
-    <h3 class="font-bold text-lg text-error">Confirmar Exclusão</h3>
-    <p class="py-4 text-sm text-base-content/80">
-      Tem certeza de que deseja excluir o estado <strong class="text-base-content">{{ formModel().dsNome }}</strong>?
-    </p>
-    <div class="modal-action justify-end gap-2">
-      <button type="button" class="btn btn-ghost btn-sm" (click)="fecharModalConfirmarExclusao()">Cancelar</button>
-      <button type="button" class="btn btn-error btn-sm px-4" (click)="confirmarExclusao()" [disabled]="isLoading()">
-        @if(isLoading()) {
-          <span class="loading loading-spinner loading-xs"></span>
-        }
-        Excluir
-      </button>
-    </div>
   </div>
   <form method="dialog" class="modal-backdrop">
-    <button type="button" (click)="fecharModalConfirmarExclusao()">fechar</button>
+    <button type="button" (click)="fechar()">fechar</button>
   </form>
 </dialog>
+
+<app-confirm-dialog [loading]="isLoading()" (confirmado)="confirmarExclusao()" />

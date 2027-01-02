@@ -1,54 +1,72 @@
-<div class="p-6 bg-base-100 rounded-box w-full max-w-md">
-  <h3 class="text-lg font-bold mb-4">Cadastrar Estado</h3>
-
-  <div class="flex flex-col gap-4">
-    <!-- Campo UF -->
-    <div class="form-control">
-      <label for="dsUf" class="label">
-        <span class="label-text font-semibold">UF</span>
-      </label>
-      <input id="dsUf"
-             type="text"
-             [formField]="estadoForm.dsUf"
-             (input)="onUfInput($event)"
-             placeholder="Ex: SP"
-             class="input input-bordered w-full" />
-
-      @if (estadoForm.dsUf().touched() && estadoForm.dsUf().errors().length > 0) {
-        @for (error of estadoForm.dsUf().errors(); track error) {
-          <div class="text-error"> {{error.message}} </div>
-        }
-      }
+<dialog #modalCadastro class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box bg-base-100 text-base-content border border-base-200 shadow-2xl max-w-lg">
+    <!-- Cabeçalho do Modal -->
+    <div class="flex justify-between items-center pb-4 mb-4 border-b border-base-200">
+      <h3 class="font-bold text-lg text-base-content">Cadastrar Estado</h3>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="onCancel()">✕</button>
     </div>
 
-    <!-- Campo Nome -->
-    <div class="form-control">
-      <label for="dsNome" class="label">
-        <span class="label-text font-semibold">Nome do Estado</span>
-      </label>
-      <input id="dsNome"
-             type="text"
-             [formField]="estadoForm.dsNome"
-             placeholder="Ex: São Paulo"
-             class="input input-bordered w-full" />
-
-      @if (estadoForm.dsNome().touched() && estadoForm.dsNome().errors().length > 0) {
-        @for (error of estadoForm.dsNome().errors(); track error) {
-          <div class="text-error"> {{error.message}} </div>
+    <!-- Formulário com Signal Forms -->
+    <div class="space-y-4">
+      <!-- Campo UF -->
+      <fieldset class="flex flex-col gap-1.5 w-full">
+        <legend class="label py-0">
+          <label for="cad-dsUf" class="label-text font-semibold">UF *</label>
+        </legend>
+        <input id="cad-dsUf"
+              type="text"
+              placeholder="Ex: SP"
+              autocomplete="off"
+              class="input input-bordered w-full bg-base-100 text-base-content"
+              [formField]="estadoForm.dsUf"
+              (input)="onUfInput($event)" />
+        <span class="text-xs text-base-content/60">
+          {{ estadoForm.dsUf().value().length }}/2 caracteres
+        </span>
+        @if (estadoForm.dsUf().touched() && estadoForm.dsUf().errors().length > 0) {
+          @for (err of estadoForm.dsUf().errors(); track err) {
+            <div class="text-error text-xs mt-1">{{ err.message }}</div>
+          }
         }
-      }
+      </fieldset>
+
+      <!-- Campo Nome -->
+      <fieldset class="flex flex-col gap-1.5 w-full">
+        <legend class="label py-0">
+          <label for="cad-dsNome" class="label-text font-semibold">Nome do Estado *</label>
+        </legend>
+        <input id="cad-dsNome"
+              type="text"
+              placeholder="Ex: São Paulo"
+              autocomplete="off"
+              class="input input-bordered w-full bg-base-100 text-base-content"
+              [formField]="estadoForm.dsNome" />
+        <span class="text-xs text-base-content/60">
+          {{ estadoForm.dsNome().value().length }}/50 caracteres
+        </span>
+        @if (estadoForm.dsNome().touched() && estadoForm.dsNome().errors().length > 0) {
+          @for (err of estadoForm.dsNome().errors(); track err) {
+            <div class="text-error text-xs mt-1">{{ err.message }}</div>
+          }
+        }
+      </fieldset>
+
+      <!-- Rodapé / Ações -->
+      <div class="modal-action pt-4 border-t border-base-200">
+        <button type="button" class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
+        <button type="button"
+              class="btn btn-primary"
+              [disabled]="!estadoForm().valid() || isLoading()"
+              (click)="onSave()" >
+          @if (isLoading()) {
+            <span class="loading loading-spinner loading-xs"></span>
+          }
+          Salvar
+        </button>
+      </div>
     </div>
   </div>
-
-  <div class="flex justify-end gap-2 mt-6">
-    <button class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
-    <button class="btn btn-primary"
-            [disabled]="!estadoForm().valid() || isLoading()"
-            (click)="onSave()">
-      @if(isLoading()) {
-        <span class="loading loading-spinner loading-xs"></span>
-      }
-      Salvar
-    </button>
-  </div>
-</div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="onCancel()">Fechar</button>
+  </form>
+</dialog>
